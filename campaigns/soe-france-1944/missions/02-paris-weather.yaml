@@ -1,0 +1,22 @@
+id: paris-weather
+order: 2
+title: "02: Normandy Recon"
+mode: receive
+callsign: "G7A"
+briefing: "Static is building over the Channel. London has added U and R to your Koch cipher pool. Copy the incoming reconnaissance groups through light QRN."
+traffic_text: "KMRU URKM MKRU UKMR RKUM"
+koch_pool:
+  - K
+  - M
+  - U
+  - R
+character_wpm: 20
+effective_wpm: 10
+pass_threshold: 0.90
+modifiers:
+  qrn: 0.25
+  qsb: 0.15
+  qrm: 0.0
+  pitch_hz: 700
+author_github: kringen
+author_callsign: "KR4HUO"

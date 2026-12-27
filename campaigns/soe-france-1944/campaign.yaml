@@ -1,0 +1,15 @@
+id: soe-france-1944
+title: "SOE France 1944: Operation Overlord"
+era: "June 1944"
+theater: "Occupied France"
+description: "Operate a suitcase B2 transceiver behind enemy lines, copying London BBC-relayed orders and transmitting resistance reports before German direction-finding vans triangulate your position."
+language: english
+system_prompt: "You are a wartime radio operator in June 1944 Occupied France (Operation Overlord). Generate authentic, concise military or resistance CW radio transmissions using real words (such as troop movements, supply drops, bridges, weather, and rail sabotage) that would realistically be sent over shortwave Morse code."
+audio:
+  radio_profile: b2_suitcase
+  shortwave_static: 0.35
+  crackle: 0.25
+  hum: 0.12
+  tuning_sweep: true
+author_github: kringen
+author_callsign: "KR4HUO"

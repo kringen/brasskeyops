@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://brasskeyops.org/campaigns/schema.json",
+  "title": "Brass Key Ops Mission",
+  "type": "object",
+  "required": [
+    "id",
+    "order",
+    "title",
+    "mode",
+    "briefing",
+    "koch_pool",
+    "character_wpm",
+    "effective_wpm",
+    "author_github"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "order": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "mode": {
+      "type": "string",
+      "enum": ["receive", "send", "qso"]
+    },
+    "briefing": {
+      "type": "string",
+      "minLength": 1
+    },
+    "callsign": {
+      "type": "string"
+    },
+    "traffic_text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "prompt": {
+      "type": "string",
+      "minLength": 1
+    },
+    "response_text": {
+      "type": "string"
+    },
+    "plaintext": {
+      "type": "string"
+    },
+    "cipher": {
+      "type": "object",
+      "required": ["type", "key"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["caesar", "vigenere", "one_time_pad", "enigma"]
+        },
+        "key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "hint": {
+          "type": "string"
+        }
+      }
+    },
+    "koch_pool": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1
+      }
+    },
+    "character_wpm": {
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 50
+    },
+    "effective_wpm": {
+      "type": "integer",
+      "minimum": 3,
+      "maximum": 50
+    },
+    "pass_threshold": {
+      "type": "number",
+      "minimum": 0.5,
+      "maximum": 1.0
+    },
+    "df_timer_seconds": {
+      "type": "integer",
+      "minimum": 10,
+      "maximum": 600
+    },
+    "modifiers": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "qrn": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "qsb": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "qrm": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "pitch_hz": {
+          "type": "integer",
+          "minimum": 300,
+          "maximum": 1200
+        },
+        "radio_profile": {
+          "type": "string",
+          "enum": ["clean", "tube_1940s", "b2_suitcase"]
+        },
+        "shortwave_static": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "crackle": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "hum": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "tuning_sweep": {
+          "type": "boolean"
+        }
+      }
+    },
+    "author_github": {
+      "type": "string",
+      "minLength": 1
+    },
+    "author_callsign": {
+      "type": "string"
+    }
+  }
+}

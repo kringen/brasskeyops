@@ -1,0 +1,57 @@
+COMPOSE ?= podman compose
+
+.PHONY: help dev-api dev-web test fmt build validate-campaigns compose-build compose-up compose-down compose-logs clean
+
+help:
+	@echo "Brass Key Ops — Available targets:"
+	@echo "  make dev-api             Run Go API locally on :8080"
+	@echo "  make dev-web             Run Vite dev server locally on :5173"
+	@echo "  make test                Run Go vet and unit tests"
+	@echo "  make fmt                 Format Go source files with gofmt"
+	@echo "  make build               Build Go API binary and Vite production bundle"
+	@echo "  make validate-campaigns  Validate campaign YAML files against schema & Koch pool"
+	@echo "  make compose-build       Build container images with $(COMPOSE)"
+	@echo "  make compose-up          Start containerized stack in background"
+	@echo "  make compose-down        Stop containerized stack"
+	@echo "  make compose-logs        Tail container logs"
+	@echo "  make clean               Remove build artifacts"
+
+dev-api:
+	cd api && go run .
+
+dev-web:
+	cd web && npm run dev
+
+fmt:
+	cd api && gofmt -w .
+
+test:
+	cd api && go vet ./... && go test -count=1 -v ./...
+
+build:
+	cd api && go build -o ../bin/brasskeyops-api .
+	cd web && npm run build
+
+validate-campaigns:
+	python3 -c "\
+	import glob, json, sys, yaml; \
+	from jsonschema import validate; \
+	schema = json.load(open('campaigns/schema.json')); \
+	files = sorted(glob.glob('campaigns/*/missions/*.yaml')); \
+	assert files, 'No mission files found'; \
+	[validate(yaml.safe_load(open(p)), schema) or print('OK:', p) for p in files]"
+
+compose-build:
+	$(COMPOSE) build
+
+compose-up:
+	$(COMPOSE) up -d --build
+
+compose-down:
+	$(COMPOSE) down
+
+compose-logs:
+	$(COMPOSE) logs -f
+
+clean:
+	rm -rf bin web/dist

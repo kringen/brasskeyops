@@ -1,0 +1,26 @@
+id: railway-sabotage
+order: 4
+title: "04: Railway Sabotage QSO"
+mode: qso
+callsign: "G7A"
+briefing: "German DF vans are sweeping the sector. Listen to London's urgent query, then transmit the exact acknowledgement before the Direction-Finder timer expires!"
+traffic_text: "KMRU ES"
+response_text: "KMRU K"
+koch_pool:
+  - K
+  - M
+  - U
+  - R
+  - E
+  - S
+character_wpm: 22
+effective_wpm: 12
+pass_threshold: 0.90
+df_timer_seconds: 90
+modifiers:
+  qrn: 0.30
+  qsb: 0.25
+  qrm: 0.15
+  pitch_hz: 720
+author_github: kringen
+author_callsign: "KR4HUO"

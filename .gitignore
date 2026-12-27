@@ -29,6 +29,11 @@ go.work.sum
 # env file
 .env
 
+# Frontend dependencies and build output
+node_modules/
+web/dist/
+bin/
+
 # Editor/IDE
 # .idea/
 # .vscode/

@@ -1,0 +1,36 @@
+id: caesar-intercept
+order: 5
+title: "05: Caesar Shift Intercept"
+mode: receive
+callsign: "G7A"
+briefing: "London is transmitting an enciphered tactical alert using a Caesar shift of +4. Copy the CW ciphertext onto your logbook, then use the Field Cipher Workbench to decode the plaintext order."
+traffic_text: "WMKREP LIPT"
+plaintext: "SIGNAL HELP"
+cipher:
+  type: caesar
+  key: "4"
+  hint: "Shift each intercepted letter backward by 4 positions in the alphabet."
+koch_pool:
+  - K
+  - M
+  - U
+  - R
+  - E
+  - S
+  - N
+  - A
+  - P
+  - T
+  - L
+  - W
+  - I
+character_wpm: 20
+effective_wpm: 11
+pass_threshold: 0.90
+modifiers:
+  qrn: 0.20
+  qsb: 0.10
+  qrm: 0.0
+  pitch_hz: 690
+author_github: kringen
+author_callsign: "KR4HUO"

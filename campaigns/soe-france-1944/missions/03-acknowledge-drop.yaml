@@ -1,0 +1,22 @@
+id: acknowledge-drop
+order: 3
+title: "03: Confirm Supply Drop"
+mode: send
+callsign: "F9X"
+briefing: "The Lysander drop succeeded. Key your straight key or iambic paddles to transmit the confirmation group back to London."
+traffic_text: "KMRU UKM RKM"
+koch_pool:
+  - K
+  - M
+  - U
+  - R
+character_wpm: 18
+effective_wpm: 10
+pass_threshold: 0.85
+modifiers:
+  qrn: 0.10
+  qsb: 0.0
+  qrm: 0.0
+  pitch_hz: 650
+author_github: kringen
+author_callsign: "KR4HUO"

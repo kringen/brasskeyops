@@ -1,0 +1,20 @@
+id: first-drop
+order: 1
+title: "01: First Drop"
+mode: receive
+callsign: "G7A"
+briefing: "Your B2 suitcase set is powered up in a barn outside Caen. London Station is sending a calibration burst using only K and M. Copy every character onto your logbook."
+traffic_text: "KM MK KMM KMK MMK KMKM"
+koch_pool:
+  - K
+  - M
+character_wpm: 20
+effective_wpm: 8
+pass_threshold: 0.90
+modifiers:
+  qrn: 0.12
+  qsb: 0.0
+  qrm: 0.0
+  pitch_hz: 680
+author_github: kringen
+author_callsign: "KR4HUO"

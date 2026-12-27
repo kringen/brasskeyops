@@ -1,0 +1,31 @@
+id: otp-decode
+order: 6
+title: "06: One-Time Pad Burst"
+mode: receive
+callsign: "F9X"
+briefing: "A high-priority SOE burst encrypted with tonight's silk One-Time Pad has just arrived. Copy the Morse groups, then subtract the pad key in the Cipher Workbench to reveal the drop location."
+traffic_text: "KMRU ESNA"
+plaintext: "DROP ZONE"
+cipher:
+  type: one_time_pad
+  key: "HVDF FEAW"
+  hint: "Apply tonight's One-Time Pad key (HVDF FEAW) in Decode mode."
+koch_pool:
+  - K
+  - M
+  - U
+  - R
+  - E
+  - S
+  - N
+  - A
+character_wpm: 22
+effective_wpm: 12
+pass_threshold: 0.90
+modifiers:
+  qrn: 0.25
+  qsb: 0.15
+  qrm: 0.10
+  pitch_hz: 710
+author_github: kringen
+author_callsign: "KR4HUO"

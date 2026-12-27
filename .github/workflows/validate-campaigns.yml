@@ -1,0 +1,50 @@
+name: Validate Campaigns
+
+on:
+  pull_request:
+    paths:
+      - 'campaigns/**'
+  push:
+    branches:
+      - main
+    paths:
+      - 'campaigns/**'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install validator dependencies
+        run: pip install pyyaml jsonschema
+      - name: Validate mission schemas and Koch pools
+        run: |
+          python3 - <<'EOF'
+          import glob, json, sys, yaml
+          from jsonschema import validate
+
+          with open('campaigns/schema.json') as f:
+              schema = json.load(f)
+
+          mission_files = sorted(glob.glob('campaigns/*/missions/*.yaml'))
+          if not mission_files:
+              print('No mission files found')
+              sys.exit(1)
+
+          for path in mission_files:
+              with open(path) as f:
+                  mission = yaml.safe_load(f)
+              validate(instance=mission, schema=schema)
+              pool = set(mission['koch_pool'])
+              for field in ('traffic_text', 'response_text'):
+                  text = mission.get(field) or ''
+                  for ch in text:
+                      if ch == ' ':
+                          continue
+                      if ch not in pool:
+                          raise ValueError(f"{path}: character {ch!r} in {field} is not in koch_pool {sorted(pool)}")
+              print(f"OK: {path}")
+          EOF
