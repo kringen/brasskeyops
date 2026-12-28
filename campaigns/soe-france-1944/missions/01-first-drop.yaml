@@ -3,7 +3,11 @@ order: 1
 title: "01: First Drop"
 mode: receive
 callsign: "G7A"
+scene: barn_radio
+images:
+  - first-drop-0.jpg
 briefing: "Your B2 suitcase set is powered up in a barn outside Caen. London Station is sending a calibration burst using only K and M. Copy every character onto your logbook."
+prompt: "Send a short B2 transceiver calibration burst from London Station to a newly landed agent outside Caen."
 traffic_text: "KM MK KMM KMK MMK KMKM"
 koch_pool:
   - K

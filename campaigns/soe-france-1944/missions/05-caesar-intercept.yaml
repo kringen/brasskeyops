@@ -3,6 +3,9 @@ order: 5
 title: "05: Caesar Shift Intercept"
 mode: receive
 callsign: "G7A"
+scene: cipher_bunker
+images:
+  - caesar-intercept-0.jpeg
 briefing: "London is transmitting an enciphered tactical alert using a Caesar shift of +4. Copy the CW ciphertext onto your logbook, then use the Field Cipher Workbench to decode the plaintext order."
 traffic_text: "WMKREP LIPT"
 plaintext: "SIGNAL HELP"

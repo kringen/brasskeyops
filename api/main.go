@@ -14,11 +14,12 @@ import (
 )
 
 type Server struct {
-	campaigns []Campaign
-	missions  map[string]Mission
-	claude    *ClaudeClient
-	mu        sync.RWMutex
-	progress  map[string]ProgressEntry
+	campaigns    []Campaign
+	campaignsDir string
+	missions     map[string]Mission
+	claude       *ClaudeClient
+	mu           sync.RWMutex
+	progress     map[string]ProgressEntry
 }
 
 func NewServer(campaigns []Campaign) *Server {
@@ -29,10 +30,11 @@ func NewServer(campaigns []Campaign) *Server {
 		}
 	}
 	return &Server{
-		campaigns: campaigns,
-		missions:  missions,
-		claude:    NewClaudeClientFromEnv(),
-		progress:  make(map[string]ProgressEntry),
+		campaigns:    campaigns,
+		campaignsDir: resolveCampaignsDir(),
+		missions:     missions,
+		claude:       NewClaudeClientFromEnv(),
+		progress:     make(map[string]ProgressEntry),
 	}
 }
 
@@ -80,6 +82,17 @@ func (s *Server) handler() http.Handler {
 			}
 		}
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "campaign not found"})
+	})
+
+	mux.HandleFunc("GET /api/campaigns/{id}/images/{file}", func(w http.ResponseWriter, r *http.Request) {
+		campID := filepath.Base(r.PathValue("id"))
+		file := filepath.Base(r.PathValue("file"))
+		if campID == "." || campID == ".." || file == "." || file == ".." {
+			http.NotFound(w, r)
+			return
+		}
+		imgPath := filepath.Join(s.campaignsDir, campID, "missions", "images", file)
+		http.ServeFile(w, r, imgPath)
 	})
 
 	mux.HandleFunc("GET /api/missions", func(w http.ResponseWriter, r *http.Request) {

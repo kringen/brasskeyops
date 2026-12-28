@@ -13,6 +13,7 @@ interface CipherWorkbenchProps {
   initialCipher?: CipherConfig;
   sourceText?: string;
   onApplyDecoded?: (decoded: string) => void;
+  onCipherTypeChange?: (type: CipherType) => void;
   standalone?: boolean;
 }
 
@@ -20,6 +21,7 @@ export const CipherWorkbench: React.FC<CipherWorkbenchProps> = ({
   initialCipher,
   sourceText = '',
   onApplyDecoded,
+  onCipherTypeChange,
   standalone = false,
 }) => {
   const [cipherType, setCipherType] = useState<CipherType>(initialCipher?.type ?? 'caesar');
@@ -83,6 +85,7 @@ export const CipherWorkbench: React.FC<CipherWorkbenchProps> = ({
             onChange={(e) => {
               const next = e.target.value as CipherType;
               setCipherType(next);
+              onCipherTypeChange?.(next);
               if (!initialCipher) {
                 if (next === 'caesar') setKey('4');
                 else if (next === 'vigenere') setKey('CAEN');

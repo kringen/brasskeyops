@@ -15,6 +15,9 @@ export interface CWPlaybackOptions {
   crackle?: number;
   hum?: number;
   tuningSweep?: boolean;
+  tubeWarmup?: boolean;
+  chirp?: number;
+  fistJitter?: number;
   volume?: number;
   onCharStart?: (index: number, char: string) => void;
   onComplete?: () => void;
@@ -211,34 +214,126 @@ export class CWEngine {
 
     // Schedule CW characters
     const ramp = 0.005;
-    const sweepLead = opts.tuningSweep ? 0.45 : 0.12;
-    let t = ctx.currentTime + sweepLead;
+    const warmupLead = opts.tubeWarmup ? 1.15 : 0;
+    const sweepLead = opts.tuningSweep ? 1.45 : 0.12;
+    let t = ctx.currentTime + warmupLead + sweepLead;
     const startTime = t;
 
-    if (opts.tuningSweep) {
+    const chirpLevel = Math.max(0, Math.min(1, opts.chirp ?? 0));
+    const fistLevel = Math.max(0, Math.min(1, opts.fistJitter ?? 0));
+
+    // Mechanical toggle switch + vacuum-tube filament/B+ warmup before tuning
+    if (opts.tubeWarmup) {
+      const now = ctx.currentTime;
+      // Switch click transient
+      const clickLen = Math.floor(ctx.sampleRate * 0.045);
+      const clickBuf = ctx.createBuffer(1, clickLen, ctx.sampleRate);
+      const clickData = clickBuf.getChannelData(0);
+      for (let i = 0; i < clickLen; i++) {
+        clickData[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.006));
+      }
+      const clickSrc = ctx.createBufferSource();
+      clickSrc.buffer = clickBuf;
+      const clickFilter = ctx.createBiquadFilter();
+      clickFilter.type = 'bandpass';
+      clickFilter.frequency.value = 1800;
+      clickFilter.Q.value = 1.2;
+      const clickGain = ctx.createGain();
+      clickGain.gain.value = 0.45;
+      clickSrc.connect(clickFilter);
+      clickFilter.connect(clickGain);
+      clickGain.connect(ctx.destination);
+      clickSrc.start(now);
+
+      // Low mechanical thump + rising tube filament hum
+      const thumpOsc = ctx.createOscillator();
+      const thumpGain = ctx.createGain();
+      thumpOsc.type = 'sine';
+      thumpOsc.frequency.setValueAtTime(110, now);
+      thumpOsc.frequency.exponentialRampToValueAtTime(42, now + 0.08);
+      thumpGain.gain.setValueAtTime(0.28, now);
+      thumpGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      thumpOsc.connect(thumpGain);
+      thumpGain.connect(ctx.destination);
+      thumpOsc.start(now);
+      thumpOsc.stop(now + 0.1);
+
+      const warmOsc = ctx.createOscillator();
+      const warmGain = ctx.createGain();
+      warmOsc.type = 'triangle';
+      warmOsc.frequency.setValueAtTime(60, now + 0.05);
+      warmOsc.frequency.linearRampToValueAtTime(120, now + warmupLead);
+      warmGain.gain.setValueAtTime(0.001, now + 0.05);
+      warmGain.gain.linearRampToValueAtTime(0.055, now + warmupLead * 0.7);
+      warmGain.gain.linearRampToValueAtTime(0.0, now + warmupLead + 0.15);
+      warmOsc.connect(warmGain);
+      warmGain.connect(ctx.destination);
+      warmOsc.start(now + 0.05);
+      warmOsc.stop(now + warmupLead + 0.2);
+
+      this.activeNodes.push(
+        clickSrc,
+        clickFilter,
+        clickGain,
+        thumpOsc,
+        thumpGain,
+        warmOsc,
+        warmGain,
+      );
+    }
+
+    const scheduleHeterodyneSweep = (
+      atTime: number,
+      durationSec: number,
+      startFreq: number,
+      midFreq: number,
+      endFreq: number,
+      peakGain: number,
+    ) => {
       const sweepOsc = ctx.createOscillator();
       const sweepGain = ctx.createGain();
       sweepOsc.type = 'sine';
-      const now = ctx.currentTime;
-      sweepOsc.frequency.setValueAtTime(pitchHz + 1350, now);
-      sweepOsc.frequency.exponentialRampToValueAtTime(Math.max(200, pitchHz - 90), now + 0.24);
-      sweepOsc.frequency.exponentialRampToValueAtTime(pitchHz, now + 0.36);
 
-      sweepGain.gain.setValueAtTime(0, now);
-      sweepGain.gain.linearRampToValueAtTime(volume * 0.45, now + 0.04);
-      sweepGain.gain.linearRampToValueAtTime(0, now + 0.38);
+      sweepOsc.frequency.setValueAtTime(Math.max(180, startFreq), atTime);
+      sweepOsc.frequency.exponentialRampToValueAtTime(
+        Math.max(180, midFreq),
+        atTime + durationSec * 0.55,
+      );
+      sweepOsc.frequency.exponentialRampToValueAtTime(
+        Math.max(180, endFreq),
+        atTime + durationSec * 0.92,
+      );
+
+      sweepGain.gain.setValueAtTime(0, atTime);
+      sweepGain.gain.linearRampToValueAtTime(peakGain, atTime + durationSec * 0.15);
+      sweepGain.gain.setValueAtTime(peakGain * 0.85, atTime + durationSec * 0.72);
+      sweepGain.gain.linearRampToValueAtTime(0, atTime + durationSec);
 
       sweepOsc.connect(sweepGain);
       sweepGain.connect(masterGain);
-      sweepOsc.start(now);
-      sweepOsc.stop(now + 0.4);
+      sweepOsc.start(atTime);
+      sweepOsc.stop(atTime + durationSec + 0.03);
       this.activeNodes.push(sweepOsc, sweepGain);
+    };
+
+    if (opts.tuningSweep) {
+      scheduleHeterodyneSweep(
+        ctx.currentTime + warmupLead,
+        1.4,
+        pitchHz + 1650,
+        Math.max(220, pitchHz - 140),
+        pitchHz,
+        volume * 0.42,
+      );
     }
+
+    const jitterScale = () =>
+      fistLevel > 0 ? 1 + (Math.random() * 2 - 1) * (fistLevel * 0.15) : 1;
 
     const chars = opts.text.toUpperCase().split('');
     chars.forEach((ch, idx) => {
       if (ch === ' ') {
-        t += timings.wordGap - timings.charGap;
+        t += (timings.wordGap - timings.charGap) * jitterScale();
         return;
       }
       const code = MORSE_TABLE[ch];
@@ -253,20 +348,52 @@ export class CWEngine {
       this.activePlaybackTimers.push(timerId);
 
       for (let i = 0; i < code.length; i++) {
-        const dur = code[i] === '.' ? timings.dit : timings.dah;
+        const baseDur = code[i] === '.' ? timings.dit : timings.dah;
+        const dur = baseDur * jitterScale();
+        if (chirpLevel > 0) {
+          const chirpShift = chirpLevel * 42;
+          cwOsc.frequency.setValueAtTime(pitchHz + chirpShift, t);
+          cwOsc.frequency.exponentialRampToValueAtTime(
+            pitchHz,
+            t + Math.min(0.03, dur * 0.6),
+          );
+        }
         cwEnv.gain.setValueAtTime(0, t);
         cwEnv.gain.linearRampToValueAtTime(volume, t + ramp);
         cwEnv.gain.setValueAtTime(volume, t + Math.max(ramp, dur - ramp));
         cwEnv.gain.linearRampToValueAtTime(0, t + dur);
         t += dur;
         if (i < code.length - 1) {
-          t += timings.intraGap;
+          t += timings.intraGap * jitterScale();
         }
       }
-      t += timings.charGap;
+      t += timings.charGap * jitterScale();
     });
 
-    const totalDurationSec = t - startTime + 0.25;
+    const cwDurationSec = t - startTime;
+    const totalDurationSec = t - ctx.currentTime + 0.25;
+
+    // Mid-transmission heterodyne drift / re-tuning sweeps
+    if (opts.tuningSweep && cwDurationSec >= 3.5) {
+      scheduleHeterodyneSweep(
+        startTime + cwDurationSec * 0.36,
+        1.35,
+        pitchHz + 920,
+        pitchHz + 190,
+        pitchHz + 1450,
+        volume * 0.24,
+      );
+      if (cwDurationSec >= 7.0) {
+        scheduleHeterodyneSweep(
+          startTime + cwDurationSec * 0.72,
+          1.45,
+          pitchHz + 1280,
+          Math.max(240, pitchHz - 180),
+          pitchHz + 420,
+          volume * 0.22,
+        );
+      }
+    }
 
     // QRN atmospheric static layer
     const qrnLevel = Math.max(0, Math.min(1, opts.qrn ?? 0));
@@ -342,20 +469,28 @@ export class CWEngine {
       this.activeNodes.push(swSource, swFilter, swLfo, swLfoGain, swGain);
     }
 
-    // Ionospheric lightning crackle / static crashes
+    // Ionospheric lightning crackle / static crashes that swell and recede
     const crackleLevel = Math.max(0, Math.min(1, opts.crackle ?? 0));
     if (crackleLevel > 0) {
       const sampleRate = ctx.sampleRate;
       const bufferLength = Math.floor(sampleRate * (totalDurationSec + 0.6));
       const buffer = ctx.createBuffer(1, bufferLength, sampleRate);
       const data = buffer.getChannelData(0);
-      const prob = 0.0005 + crackleLevel * 0.0022;
+      const baseProb = 0.0004 + crackleLevel * 0.0018;
       let decay = 0;
+      let burstSamples = 0;
       for (let i = 0; i < bufferLength; i++) {
+        // Occasional short static-storm clusters
+        if (burstSamples === 0 && Math.random() < 0.00003 * (0.5 + crackleLevel)) {
+          burstSamples = Math.floor(sampleRate * (0.35 + Math.random() * 0.8));
+        }
+        const prob = burstSamples > 0 ? baseProb * 4.5 : baseProb;
+        if (burstSamples > 0) burstSamples--;
+
         if (Math.random() < prob) {
-          decay = (Math.random() * 2 - 1) * (0.45 + 0.55 * Math.random());
+          decay = (Math.random() * 2 - 1) * (0.4 + 0.6 * Math.random());
         } else {
-          decay *= 0.965;
+          decay *= 0.962;
         }
         data[i] = decay;
       }
@@ -363,18 +498,88 @@ export class CWEngine {
       crackleSource.buffer = buffer;
 
       const crackleFilter = ctx.createBiquadFilter();
-      crackleFilter.type = 'highpass';
-      crackleFilter.frequency.value = 600;
+      crackleFilter.type = 'bandpass';
+      crackleFilter.frequency.value = 1400;
+      crackleFilter.Q.value = 0.7;
 
       const crackleGain = ctx.createGain();
-      crackleGain.gain.value = crackleLevel * 0.35;
+      const baseCrackleGain = crackleLevel * 0.28;
+      crackleGain.gain.value = baseCrackleGain;
+
+      // Slow LFO so crackle naturally comes and goes
+      const crackleLfo = ctx.createOscillator();
+      const crackleLfoGain = ctx.createGain();
+      crackleLfo.type = 'sine';
+      crackleLfo.frequency.value = 0.17;
+      crackleLfoGain.gain.value = baseCrackleGain * 0.85;
+      crackleLfo.connect(crackleLfoGain);
+      crackleLfoGain.connect(crackleGain.gain);
+      crackleLfo.start(ctx.currentTime);
 
       crackleSource.connect(crackleFilter);
       crackleFilter.connect(crackleGain);
       crackleGain.connect(masterGain);
       crackleSource.start(ctx.currentTime);
       crackleSource.stop(ctx.currentTime + totalDurationSec + 0.45);
-      this.activeNodes.push(crackleSource, crackleFilter, crackleGain);
+      this.activeNodes.push(
+        crackleSource,
+        crackleFilter,
+        crackleGain,
+        crackleLfo,
+        crackleLfoGain,
+      );
+    }
+
+    // Faint distant shortwave band traffic (adjacent off-pitch CW fading in and out)
+    if (swStatic > 0 || profile !== 'clean') {
+      const bandLevel = Math.max(swStatic, profile !== 'clean' ? 0.25 : 0);
+      const distantStations = [
+        { freq: Math.max(260, pitchHz - 220), startOffset: 0.6, speed: 0.048, amp: 0.032 },
+        { freq: pitchHz + 340, startOffset: 2.1, speed: 0.062, amp: 0.025 },
+      ];
+      const pattern = ['-', '.', '-', '.', '.', '-', '-', '.', '.', '.'];
+
+      distantStations.forEach((st, sIdx) => {
+        const osc = ctx.createOscillator();
+        const env = ctx.createGain();
+        const fade = ctx.createGain();
+        const fadeLfo = ctx.createOscillator();
+        const fadeLfoGain = ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.value = st.freq;
+        env.gain.value = 0;
+
+        const peak = bandLevel * st.amp;
+        fade.gain.value = peak * 0.5;
+        fadeLfo.type = 'sine';
+        fadeLfo.frequency.value = 0.11 + sIdx * 0.05;
+        fadeLfoGain.gain.value = peak * 0.5;
+
+        fadeLfo.connect(fadeLfoGain);
+        fadeLfoGain.connect(fade.gain);
+        fadeLfo.start(ctx.currentTime);
+
+        osc.connect(env);
+        env.connect(fade);
+        fade.connect(masterGain);
+        osc.start(ctx.currentTime);
+        this.activeNodes.push(osc, env, fade, fadeLfo, fadeLfoGain);
+
+        let dt = ctx.currentTime + st.startOffset;
+        let idx = sIdx * 3;
+        const endAt = ctx.currentTime + totalDurationSec;
+        while (dt < endAt - 0.2) {
+          const sym = pattern[idx % pattern.length];
+          const dur = sym === '.' ? st.speed : st.speed * 3;
+          env.gain.setValueAtTime(0, dt);
+          env.gain.linearRampToValueAtTime(1, dt + 0.005);
+          env.gain.setValueAtTime(1, dt + dur - 0.005);
+          env.gain.linearRampToValueAtTime(0, dt + dur);
+          dt += dur + (idx % 4 === 3 ? st.speed * 4 : st.speed);
+          idx++;
+        }
+      });
     }
 
     // Tube power-supply mains hum (60Hz + 120Hz)

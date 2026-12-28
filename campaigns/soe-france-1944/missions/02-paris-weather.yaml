@@ -3,7 +3,11 @@ order: 2
 title: "02: Normandy Recon"
 mode: receive
 callsign: "G7A"
+scene: normandy_coast
+images:
+  - paris-weather-0.jpeg
 briefing: "Static is building over the Channel. London has added U and R to your Koch cipher pool. Copy the incoming reconnaissance groups through light QRN."
+prompt: "Send a brief Normandy coastal weather and reconnaissance report for an upcoming drop."
 traffic_text: "KMRU URKM MKRU UKMR RKUM"
 koch_pool:
   - K

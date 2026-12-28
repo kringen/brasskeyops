@@ -39,6 +39,27 @@
     "callsign": {
       "type": "string"
     },
+    "scene": {
+      "type": "string",
+      "enum": [
+        "barn_radio",
+        "normandy_coast",
+        "lysander_drop",
+        "railway_sabotage",
+        "cipher_bunker",
+        "otp_safehouse"
+      ]
+    },
+    "image": {
+      "type": "string"
+    },
+    "images": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
     "traffic_text": {
       "type": "string",
       "minLength": 1
@@ -145,6 +166,19 @@
         },
         "tuning_sweep": {
           "type": "boolean"
+        },
+        "tube_warmup": {
+          "type": "boolean"
+        },
+        "chirp": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "fist_jitter": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
         }
       }
     },

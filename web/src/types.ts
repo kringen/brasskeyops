@@ -10,6 +10,9 @@ export interface Modifiers {
   crackle?: number;
   hum?: number;
   tuning_sweep?: boolean;
+  tube_warmup?: boolean;
+  chirp?: number;
+  fist_jitter?: number;
 }
 
 export type CipherType = 'caesar' | 'vigenere' | 'one_time_pad' | 'enigma';
@@ -28,6 +31,9 @@ export interface Mission {
   mode: 'receive' | 'send' | 'qso';
   callsign?: string;
   briefing: string;
+  scene?: string;
+  image?: string;
+  images?: string[];
   traffic_text: string;
   prompt?: string;
   system_prompt?: string;

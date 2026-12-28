@@ -7,9 +7,12 @@ language: english
 system_prompt: "You are a wartime radio operator in June 1944 Occupied France (Operation Overlord). Generate authentic, concise military or resistance CW radio transmissions using real words (such as troop movements, supply drops, bridges, weather, and rail sabotage) that would realistically be sent over shortwave Morse code."
 audio:
   radio_profile: b2_suitcase
-  shortwave_static: 0.35
-  crackle: 0.25
+  shortwave_static: 0.75
+  crackle: 0.50
   hum: 0.12
   tuning_sweep: true
+  tube_warmup: true
+  chirp: 0.35
+  fist_jitter: 0.25
 author_github: kringen
 author_callsign: "KR4HUO"

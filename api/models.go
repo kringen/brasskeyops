@@ -8,6 +8,9 @@ type RadioAudioConfig struct {
 	Crackle         *float64 `json:"crackle,omitempty" yaml:"crackle"`
 	Hum             *float64 `json:"hum,omitempty" yaml:"hum"`
 	TuningSweep     *bool    `json:"tuning_sweep,omitempty" yaml:"tuning_sweep"`
+	TubeWarmup      *bool    `json:"tube_warmup,omitempty" yaml:"tube_warmup"`
+	Chirp           *float64 `json:"chirp,omitempty" yaml:"chirp"`
+	FistJitter      *float64 `json:"fist_jitter,omitempty" yaml:"fist_jitter"`
 }
 
 type Modifiers struct {
@@ -20,6 +23,9 @@ type Modifiers struct {
 	Crackle         *float64 `json:"crackle,omitempty" yaml:"crackle"`
 	Hum             *float64 `json:"hum,omitempty" yaml:"hum"`
 	TuningSweep     *bool    `json:"tuning_sweep,omitempty" yaml:"tuning_sweep"`
+	TubeWarmup      *bool    `json:"tube_warmup,omitempty" yaml:"tube_warmup"`
+	Chirp           *float64 `json:"chirp,omitempty" yaml:"chirp"`
+	FistJitter      *float64 `json:"fist_jitter,omitempty" yaml:"fist_jitter"`
 }
 
 type CipherConfig struct {
@@ -36,6 +42,9 @@ type Mission struct {
 	Mode           string        `json:"mode" yaml:"mode"`
 	Callsign       string        `json:"callsign,omitempty" yaml:"callsign"`
 	Briefing       string        `json:"briefing" yaml:"briefing"`
+	Scene          string        `json:"scene,omitempty" yaml:"scene"`
+	Image          string        `json:"image,omitempty" yaml:"image"`
+	Images         []string      `json:"images,omitempty" yaml:"images"`
 	TrafficText    string        `json:"traffic_text" yaml:"traffic_text"`
 	Prompt         string        `json:"prompt,omitempty" yaml:"prompt"`
 	SystemPrompt   string        `json:"system_prompt,omitempty" yaml:"system_prompt"`

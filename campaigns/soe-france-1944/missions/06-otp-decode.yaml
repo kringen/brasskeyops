@@ -3,6 +3,9 @@ order: 6
 title: "06: One-Time Pad Burst"
 mode: receive
 callsign: "F9X"
+scene: otp_safehouse
+images:
+  - otp-decode-0.jpeg
 briefing: "A high-priority SOE burst encrypted with tonight's silk One-Time Pad has just arrived. Copy the Morse groups, then subtract the pad key in the Cipher Workbench to reveal the drop location."
 traffic_text: "KMRU ESNA"
 plaintext: "DROP ZONE"

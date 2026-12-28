@@ -111,7 +111,17 @@ func LoadCampaigns(campaignsDir string) ([]Campaign, error) {
 				if m.Modifiers.TuningSweep == nil {
 					m.Modifiers.TuningSweep = c.Audio.TuningSweep
 				}
+				if m.Modifiers.TubeWarmup == nil {
+					m.Modifiers.TubeWarmup = c.Audio.TubeWarmup
+				}
+				if m.Modifiers.Chirp == nil {
+					m.Modifiers.Chirp = c.Audio.Chirp
+				}
+				if m.Modifiers.FistJitter == nil {
+					m.Modifiers.FistJitter = c.Audio.FistJitter
+				}
 			}
+			m.Images = resolveMissionImages(campDir, c.ID, m)
 			if err := ValidateKochPool(m); err != nil {
 				return nil, err
 			}
@@ -137,4 +147,48 @@ func LoadCampaigns(campaignsDir string) ([]Campaign, error) {
 		return campaigns[i].ID < campaigns[j].ID
 	})
 	return campaigns, nil
+}
+
+func resolveMissionImages(campDir, campaignID string, m Mission) []string {
+	var resolved []string
+	add := func(img string) {
+		img = strings.TrimSpace(img)
+		if img == "" {
+			return
+		}
+		if strings.HasPrefix(img, "http://") || strings.HasPrefix(img, "https://") || strings.HasPrefix(img, "/") {
+			resolved = append(resolved, img)
+			return
+		}
+		resolved = append(resolved, fmt.Sprintf("/api/campaigns/%s/images/%s", campaignID, filepath.Base(img)))
+	}
+
+	if len(m.Images) > 0 {
+		for _, img := range m.Images {
+			add(img)
+		}
+		return resolved
+	}
+	if m.Image != "" {
+		add(m.Image)
+		return resolved
+	}
+
+	// Auto-discover images in missions/images/ matching <mission-id>.* or <mission-id>-*.*
+	imgDir := filepath.Join(campDir, "missions", "images")
+	entries, err := os.ReadDir(imgDir)
+	if err != nil {
+		return nil
+	}
+	for _, e := range entries {
+		if e.IsDir() {
+			continue
+		}
+		name := e.Name()
+		if strings.HasPrefix(name, m.ID+".") || strings.HasPrefix(name, m.ID+"-") {
+			add(name)
+		}
+	}
+	sort.Strings(resolved)
+	return resolved
 }

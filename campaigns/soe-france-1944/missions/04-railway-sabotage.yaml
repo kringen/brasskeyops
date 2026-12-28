@@ -3,7 +3,11 @@ order: 4
 title: "04: Railway Sabotage QSO"
 mode: qso
 callsign: "G7A"
+scene: railway_sabotage
+images:
+  - railway-sabatoge-0.jpeg
 briefing: "German DF vans are sweeping the sector. Listen to London's urgent query, then transmit the exact acknowledgement before the Direction-Finder timer expires!"
+prompt: "Send an urgent London query about German railway movement near Caen."
 traffic_text: "KMRU ES"
 response_text: "KMRU K"
 koch_pool:
