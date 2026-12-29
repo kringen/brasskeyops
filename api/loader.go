@@ -41,36 +41,36 @@ func ValidateKochPool(m Mission) error {
 	return nil
 }
 
-func LoadCampaigns(campaignsDir string) ([]Campaign, error) {
-	entries, err := os.ReadDir(campaignsDir)
+func LoadOperations(operationsDir string) ([]Operation, error) {
+	entries, err := os.ReadDir(operationsDir)
 	if err != nil {
-		return nil, fmt.Errorf("read campaigns dir %q: %w", campaignsDir, err)
+		return nil, fmt.Errorf("read operations dir %q: %w", operationsDir, err)
 	}
 
-	var campaigns []Campaign
+	var operations []Operation
 	for _, entry := range entries {
 		if !entry.IsDir() {
 			continue
 		}
-		campDir := filepath.Join(campaignsDir, entry.Name())
-		campFile := filepath.Join(campDir, "campaign.yaml")
-		data, err := os.ReadFile(campFile)
+		opDir := filepath.Join(operationsDir, entry.Name())
+		opFile := filepath.Join(opDir, "operation.yaml")
+		data, err := os.ReadFile(opFile)
 		if err != nil {
 			if os.IsNotExist(err) {
 				continue
 			}
-			return nil, fmt.Errorf("read %s: %w", campFile, err)
+			return nil, fmt.Errorf("read %s: %w", opFile, err)
 		}
 
-		var c Campaign
-		if err := yaml.Unmarshal(data, &c); err != nil {
-			return nil, fmt.Errorf("parse %s: %w", campFile, err)
+		var op Operation
+		if err := yaml.Unmarshal(data, &op); err != nil {
+			return nil, fmt.Errorf("parse %s: %w", opFile, err)
 		}
 
-		missionPattern := filepath.Join(campDir, "missions", "*.yaml")
+		missionPattern := filepath.Join(opDir, "missions", "*.yaml")
 		missionFiles, err := filepath.Glob(missionPattern)
 		if err != nil {
-			return nil, fmt.Errorf("glob missions in %s: %w", campDir, err)
+			return nil, fmt.Errorf("glob missions in %s: %w", opDir, err)
 		}
 
 		for _, mf := range missionFiles {
@@ -82,46 +82,46 @@ func LoadCampaigns(campaignsDir string) ([]Campaign, error) {
 			if err := yaml.Unmarshal(mData, &m); err != nil {
 				return nil, fmt.Errorf("parse %s: %w", mf, err)
 			}
-			m.CampaignID = c.ID
+			m.OperationID = op.ID
 			if m.PassThreshold == 0 {
 				m.PassThreshold = 0.90
 			}
 			if m.Modifiers.PitchHz == 0 {
 				m.Modifiers.PitchHz = 680
 			}
-			if m.Language == "" && c.Language != "" {
-				m.Language = c.Language
+			if m.Language == "" && op.Language != "" {
+				m.Language = op.Language
 			}
-			if m.SystemPrompt == "" && c.SystemPrompt != "" {
-				m.SystemPrompt = c.SystemPrompt
+			if m.SystemPrompt == "" && op.SystemPrompt != "" {
+				m.SystemPrompt = op.SystemPrompt
 			}
-			if c.Audio != nil {
+			if op.Audio != nil {
 				if m.Modifiers.RadioProfile == "" {
-					m.Modifiers.RadioProfile = c.Audio.RadioProfile
+					m.Modifiers.RadioProfile = op.Audio.RadioProfile
 				}
 				if m.Modifiers.ShortwaveStatic == nil {
-					m.Modifiers.ShortwaveStatic = c.Audio.ShortwaveStatic
+					m.Modifiers.ShortwaveStatic = op.Audio.ShortwaveStatic
 				}
 				if m.Modifiers.Crackle == nil {
-					m.Modifiers.Crackle = c.Audio.Crackle
+					m.Modifiers.Crackle = op.Audio.Crackle
 				}
 				if m.Modifiers.Hum == nil {
-					m.Modifiers.Hum = c.Audio.Hum
+					m.Modifiers.Hum = op.Audio.Hum
 				}
 				if m.Modifiers.TuningSweep == nil {
-					m.Modifiers.TuningSweep = c.Audio.TuningSweep
+					m.Modifiers.TuningSweep = op.Audio.TuningSweep
 				}
 				if m.Modifiers.TubeWarmup == nil {
-					m.Modifiers.TubeWarmup = c.Audio.TubeWarmup
+					m.Modifiers.TubeWarmup = op.Audio.TubeWarmup
 				}
 				if m.Modifiers.Chirp == nil {
-					m.Modifiers.Chirp = c.Audio.Chirp
+					m.Modifiers.Chirp = op.Audio.Chirp
 				}
 				if m.Modifiers.FistJitter == nil {
-					m.Modifiers.FistJitter = c.Audio.FistJitter
+					m.Modifiers.FistJitter = op.Audio.FistJitter
 				}
 			}
-			m.Images = resolveMissionImages(campDir, c.ID, m)
+			m.Images = resolveMissionImages(opDir, op.ID, m)
 			if err := ValidateKochPool(m); err != nil {
 				return nil, err
 			}
@@ -134,22 +134,22 @@ func LoadCampaigns(campaignsDir string) ([]Campaign, error) {
 					return nil, fmt.Errorf("mission %q: decrypted traffic_text %q does not match plaintext %q", m.ID, decoded, m.Plaintext)
 				}
 			}
-			c.Missions = append(c.Missions, m)
+			op.Missions = append(op.Missions, m)
 		}
 
-		sort.Slice(c.Missions, func(i, j int) bool {
-			return c.Missions[i].Order < c.Missions[j].Order
+		sort.Slice(op.Missions, func(i, j int) bool {
+			return op.Missions[i].Order < op.Missions[j].Order
 		})
-		campaigns = append(campaigns, c)
+		operations = append(operations, op)
 	}
 
-	sort.Slice(campaigns, func(i, j int) bool {
-		return campaigns[i].ID < campaigns[j].ID
+	sort.Slice(operations, func(i, j int) bool {
+		return operations[i].ID < operations[j].ID
 	})
-	return campaigns, nil
+	return operations, nil
 }
 
-func resolveMissionImages(campDir, campaignID string, m Mission) []string {
+func resolveMissionImages(opDir, operationID string, m Mission) []string {
 	var resolved []string
 	add := func(img string) {
 		img = strings.TrimSpace(img)
@@ -160,7 +160,7 @@ func resolveMissionImages(campDir, campaignID string, m Mission) []string {
 			resolved = append(resolved, img)
 			return
 		}
-		resolved = append(resolved, fmt.Sprintf("/api/campaigns/%s/images/%s", campaignID, filepath.Base(img)))
+		resolved = append(resolved, fmt.Sprintf("/api/operations/%s/images/%s", operationID, filepath.Base(img)))
 	}
 
 	if len(m.Images) > 0 {
@@ -175,7 +175,7 @@ func resolveMissionImages(campDir, campaignID string, m Mission) []string {
 	}
 
 	// Auto-discover images in missions/images/ matching <mission-id>.* or <mission-id>-*.*
-	imgDir := filepath.Join(campDir, "missions", "images")
+	imgDir := filepath.Join(opDir, "missions", "images")
 	entries, err := os.ReadDir(imgDir)
 	if err != nil {
 		return nil

@@ -1,23 +1,23 @@
 import React from 'react';
-import { Campaign, Mission, ProgressEntry } from '../types';
-import { CampaignSection } from './CampaignSection';
+import { Mission, Operation, ProgressEntry } from '../types';
+import { OperationSection } from './OperationSection';
 
 interface HomePageProps {
-  campaigns: Campaign[];
+  operations: Operation[];
   progress: Record<string, ProgressEntry>;
   loading: boolean;
   error: string | null;
   onSelectMission: (mission: Mission) => void;
-  onSelectCampaign: (campaign: Campaign) => void;
+  onSelectOperation: (operation: Operation) => void;
 }
 
 export const HomePage: React.FC<HomePageProps> = ({
-  campaigns,
+  operations,
   progress,
   loading,
   error,
   onSelectMission,
-  onSelectCampaign,
+  onSelectOperation,
 }) => {
   return (
     <div className="home-container">
@@ -47,24 +47,24 @@ export const HomePage: React.FC<HomePageProps> = ({
 
         <div className="home-pillars">
           <div className="home-pillar">
-            <strong>Koch &amp; Farnsworth CW</strong>
+            <strong>1. Intercept — Learn Morse Code by Ear</strong>
             <span>
-              PARIS-standard Web Audio sidetone with customizable letter pools and character/effective
-              WPM.
+              Copy live Morse code missions that start with just two letters and add new characters
+              as you improve, with adjustable speed and realistic 1940s shortwave radio audio.
             </span>
           </div>
           <div className="home-pillar">
-            <strong>1940s Shortwave Audio</strong>
+            <strong>2. Decode — Crack Wartime Ciphers</strong>
             <span>
-              B2 suitcase tube saturation, switch-on warmup, tuning sweeps, QRN crackle, QSB fading,
-              and faint band traffic.
+              Decrypt intercepted traffic using interactive field tools, including a Brass Cipher
+              Disk, Vigenère grid, One-Time Pad, and a 3-rotor Enigma machine.
             </span>
           </div>
           <div className="home-pillar">
-            <strong>Keying &amp; Field Ciphers</strong>
+            <strong>3. Respond — Key &amp; Transmit Back</strong>
             <span>
-              Copy intercepts, key replies with Spacebar or Z/X paddles, and decode Caesar, Vigenère,
-              OTP, and Enigma traffic.
+              Send replies using your Spacebar as a straight telegraph key or Z/X keys as dual
+              paddles, racing the German direction-finder timer to complete each mission.
             </span>
           </div>
         </div>
@@ -72,7 +72,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 
       {loading && (
         <div className="panel">
-          <p className="campaign-meta">Tuning receiver and loading campaigns...</p>
+          <p className="campaign-meta">Tuning receiver and loading operations...</p>
         </div>
       )}
 
@@ -82,27 +82,27 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
       )}
 
-      {!loading && !error && campaigns.length > 0 && (
+      {!loading && !error && operations.length > 0 && (
         <div className="home-section-header">
           <div>
             <div className="home-hero-badge" style={{ marginBottom: '0.15rem' }}>
               OPERATIONAL THEATERS
             </div>
-            <h2 className="home-section-title">Campaigns</h2>
+            <h2 className="home-section-title">Operations</h2>
           </div>
           <span className="badge">
-            {campaigns.length} {campaigns.length === 1 ? 'Campaign' : 'Campaigns'} Available
+            {operations.length} {operations.length === 1 ? 'Operation' : 'Operations'} Available
           </span>
         </div>
       )}
 
-      {campaigns.map((camp) => (
-        <CampaignSection
-          key={camp.id}
-          campaign={camp}
+      {operations.map((op) => (
+        <OperationSection
+          key={op.id}
+          operation={op}
           progress={progress}
           onSelectMission={onSelectMission}
-          onSelectCampaign={onSelectCampaign}
+          onSelectOperation={onSelectOperation}
         />
       ))}
 
@@ -113,11 +113,11 @@ export const HomePage: React.FC<HomePageProps> = ({
               OPEN SOURCE // GITHUB REPOSITORY
             </div>
             <h2 style={{ margin: '0 0 0.4rem 0', color: 'var(--accent-amber)', fontSize: '1.15rem' }}>
-              Contribute Historical Campaigns
+              Contribute Historical Operations
             </h2>
             <p className="campaign-meta" style={{ margin: 0, maxWidth: '780px' }}>
-              Campaigns and missions are community-contributed YAML files in{' '}
-              <code>campaigns/</code> (licensed under CC BY-SA 4.0). Submit a pull request on GitHub
+              Operations and missions are community-contributed YAML files in{' '}
+              <code>operations/</code> (licensed under CC BY-SA 4.0). Submit a pull request on GitHub
               to add new theaters, Koch-gated missions, recon photos, and ciphers — with your{' '}
               <code>author_github</code> and amateur radio <code>author_callsign</code> credited on
               every mission briefing.
@@ -133,12 +133,12 @@ export const HomePage: React.FC<HomePageProps> = ({
               View on GitHub ↗
             </a>
             <a
-              href="https://github.com/kringen/brasskeyops/tree/main/campaigns"
+              href="https://github.com/kringen/brasskeyops/tree/main/operations"
               target="_blank"
               rel="noreferrer"
               className="btn"
             >
-              Campaign Format &amp; Schema ↗
+              Operation Format &amp; Schema ↗
             </a>
           </div>
         </div>

@@ -5,9 +5,9 @@ services:
       dockerfile: api/Dockerfile
     environment:
       LISTEN_ADDR: ":8080"
-      CAMPAIGNS_DIR: "/app/campaigns"
+      OPERATIONS_DIR: "/app/operations"
     volumes:
-      - ./campaigns:/app/campaigns:ro,Z
+      - ./operations:/app/operations:ro,Z
     ports:
       - "8080:8080"
     healthcheck:

@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CampaignSection } from './components/CampaignSection';
+import { OperationSection } from './components/OperationSection';
 import { CipherWorkbench } from './components/CipherWorkbench';
 import { HomePage } from './components/HomePage';
 import { MissionConsole } from './components/MissionConsole';
-import { AttemptResult, Campaign, CipherType, Mission, ProgressEntry } from './types';
+import { AttemptResult, CipherType, Mission, Operation, ProgressEntry } from './types';
 
 const CIPHER_HISTORY: Record<CipherType, { label: string; context: string }> = {
   caesar: {
@@ -29,16 +29,16 @@ const CIPHER_HISTORY: Record<CipherType, { label: string; context: string }> = {
 };
 
 function parseRoute(pathname: string): {
-  page: 'home' | 'campaign' | 'mission' | 'cipher-lab';
-  campaignId?: string;
+  page: 'home' | 'operation' | 'mission' | 'cipher-lab';
+  operationId?: string;
   missionId?: string;
 } {
   if (pathname === '/cipher-lab') {
     return { page: 'cipher-lab' };
   }
-  const campMatch = pathname.match(/^\/campaigns\/([^/]+)$/);
-  if (campMatch) {
-    return { page: 'campaign', campaignId: decodeURIComponent(campMatch[1]) };
+  const opMatch = pathname.match(/^\/operations\/([^/]+)$/);
+  if (opMatch) {
+    return { page: 'operation', operationId: decodeURIComponent(opMatch[1]) };
   }
   const missionMatch = pathname.match(/^\/missions\/([^/]+)$/);
   if (missionMatch) {
@@ -48,12 +48,12 @@ function parseRoute(pathname: string): {
 }
 
 export const App: React.FC = () => {
-  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [operations, setOperations] = useState<Operation[]>([]);
   const [routePath, setRoutePath] = useState<string>(() => window.location.pathname);
   const [overrideMission, setOverrideMission] = useState<Mission | null>(null);
   const [progress, setProgress] = useState<Record<string, ProgressEntry>>({});
   const [theme, setTheme] = useState<'blackout' | 'paper'>('blackout');
-  const [campaignsOpen, setCampaignsOpen] = useState(false);
+  const [operationsOpen, setOperationsOpen] = useState(false);
   const [labCipherType, setLabCipherType] = useState<CipherType>('caesar');
   const dropdownRef = useRef<HTMLDivElement | null>(null);
   const [operatorCallsign, setOperatorCallsign] = useState<string>(
@@ -70,18 +70,18 @@ export const App: React.FC = () => {
     }
     setRoutePath(path);
     setOverrideMission(null);
-    setCampaignsOpen(false);
+    setOperationsOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-        setCampaignsOpen(false);
+        setOperationsOpen(false);
       }
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setCampaignsOpen(false);
+      if (e.key === 'Escape') setOperationsOpen(false);
     };
     document.addEventListener('mousedown', onDocClick);
     window.addEventListener('keydown', onKeyDown);
@@ -111,15 +111,15 @@ export const App: React.FC = () => {
   useEffect(() => {
     const loadData = async () => {
       try {
-        const [campRes, progRes] = await Promise.all([
-          fetch('/api/campaigns'),
+        const [opRes, progRes] = await Promise.all([
+          fetch('/api/operations'),
           fetch('/api/progress'),
         ]);
-        if (!campRes.ok) {
-          throw new Error(`Failed to load campaigns (HTTP ${campRes.status})`);
+        if (!opRes.ok) {
+          throw new Error(`Failed to load operations (HTTP ${opRes.status})`);
         }
-        const campData: Campaign[] = await campRes.json();
-        setCampaigns(campData);
+        const opData: Operation[] = await opRes.json();
+        setOperations(opData);
         if (progRes.ok) {
           const progData: Record<string, ProgressEntry> = await progRes.json();
           setProgress(progData);
@@ -145,43 +145,43 @@ export const App: React.FC = () => {
     }
   };
 
-  const activeCampaign = useMemo(() => {
-    if (route.page === 'campaign' && route.campaignId) {
-      return campaigns.find((c) => c.id === route.campaignId) ?? null;
+  const activeOperation = useMemo(() => {
+    if (route.page === 'operation' && route.operationId) {
+      return operations.find((op) => op.id === route.operationId) ?? null;
     }
     if (route.page === 'mission' && route.missionId) {
-      return campaigns.find((c) => c.missions.some((m) => m.id === route.missionId)) ?? null;
+      return operations.find((op) => op.missions.some((m) => m.id === route.missionId)) ?? null;
     }
     return null;
-  }, [campaigns, route]);
+  }, [operations, route]);
 
   const selectedMission = useMemo(() => {
     if (route.page !== 'mission' || !route.missionId) return null;
     if (overrideMission && overrideMission.id.startsWith(route.missionId)) {
       return overrideMission;
     }
-    for (const c of campaigns) {
-      const found = c.missions.find((m) => m.id === route.missionId);
+    for (const op of operations) {
+      const found = op.missions.find((m) => m.id === route.missionId);
       if (found) return found;
     }
     return null;
-  }, [campaigns, overrideMission, route]);
+  }, [operations, overrideMission, route]);
 
   const { prevMission, nextMission, missionIdx, missionTotal } = useMemo(() => {
-    if (!activeCampaign || !route.missionId) {
+    if (!activeOperation || !route.missionId) {
       return { prevMission: null, nextMission: null, missionIdx: -1, missionTotal: 0 };
     }
-    const idx = activeCampaign.missions.findIndex((m) => m.id === route.missionId);
+    const idx = activeOperation.missions.findIndex((m) => m.id === route.missionId);
     return {
-      prevMission: idx > 0 ? activeCampaign.missions[idx - 1] : null,
+      prevMission: idx > 0 ? activeOperation.missions[idx - 1] : null,
       nextMission:
-        idx >= 0 && idx < activeCampaign.missions.length - 1
-          ? activeCampaign.missions[idx + 1]
+        idx >= 0 && idx < activeOperation.missions.length - 1
+          ? activeOperation.missions[idx + 1]
           : null,
       missionIdx: idx,
-      missionTotal: activeCampaign.missions.length,
+      missionTotal: activeOperation.missions.length,
     };
-  }, [activeCampaign, route.missionId]);
+  }, [activeOperation, route.missionId]);
 
   return (
     <div className="app-shell">
@@ -222,38 +222,34 @@ export const App: React.FC = () => {
             <button
               type="button"
               className={`btn ${
-                route.page === 'mission' || route.page === 'campaign' ? 'btn-primary' : ''
+                route.page === 'mission' || route.page === 'operation' ? 'btn-primary' : ''
               }`}
-              aria-expanded={campaignsOpen}
+              aria-expanded={operationsOpen}
               aria-haspopup="menu"
-              onClick={() => setCampaignsOpen((o) => !o)}
+              onClick={() => setOperationsOpen((o) => !o)}
             >
-              Campaigns ▾
+              Operations ▾
             </button>
-            {campaignsOpen && (
+            {operationsOpen && (
               <div className="nav-dropdown-menu" role="menu">
-                {campaigns.length === 0 ? (
-                  <div className="nav-dropdown-empty">No campaigns loaded</div>
+                {operations.length === 0 ? (
+                  <div className="nav-dropdown-empty">No operations loaded</div>
                 ) : (
-                  campaigns.map((camp) => {
-                    const firstMission = camp.missions[0];
-                    const isCurrent = activeCampaign?.id === camp.id;
+                  operations.map((op) => {
+                    const isCurrent = activeOperation?.id === op.id;
                     return (
                       <button
-                        key={camp.id}
+                        key={op.id}
                         type="button"
                         role="menuitem"
-                        disabled={!firstMission}
                         className={`nav-dropdown-item ${isCurrent ? 'active' : ''}`}
                         onClick={() => {
-                          if (firstMission) {
-                            navigate(`/missions/${encodeURIComponent(firstMission.id)}`);
-                          }
+                          navigate(`/operations/${encodeURIComponent(op.id)}`);
                         }}
                       >
-                        <span className="nav-dropdown-title">{camp.title}</span>
+                        <span className="nav-dropdown-title">{op.title}</span>
                         <span className="nav-dropdown-meta">
-                          {camp.era} · {camp.theater} · {camp.missions.length} missions
+                          {op.era} · {op.theater} · {op.missions.length} missions
                         </span>
                       </button>
                     );
@@ -304,7 +300,7 @@ export const App: React.FC = () => {
         </div>
       </header>
 
-      {route.page === 'campaign' ? (
+      {route.page === 'operation' ? (
         <main className="home-main">
           <nav className="breadcrumb" aria-label="Breadcrumb">
             <a
@@ -318,13 +314,13 @@ export const App: React.FC = () => {
             </a>
             <span className="breadcrumb-sep">/</span>
             <span className="breadcrumb-current">
-              {activeCampaign ? activeCampaign.title : route.campaignId}
+              {activeOperation ? activeOperation.title : route.operationId}
             </span>
           </nav>
 
-          {activeCampaign ? (
-            <CampaignSection
-              campaign={activeCampaign}
+          {activeOperation ? (
+            <OperationSection
+              operation={activeOperation}
               progress={progress}
               onSelectMission={(mission) =>
                 navigate(`/missions/${encodeURIComponent(mission.id)}`)
@@ -333,7 +329,7 @@ export const App: React.FC = () => {
           ) : (
             <div className="panel">
               <p className="campaign-meta">
-                {loading ? 'Loading campaign...' : 'Campaign not found.'}
+                {loading ? 'Loading operation...' : 'Operation not found.'}
               </p>
             </div>
           )}
@@ -351,16 +347,16 @@ export const App: React.FC = () => {
               Home
             </a>
             <span className="breadcrumb-sep">/</span>
-            {activeCampaign && (
+            {activeOperation && (
               <>
                 <a
-                  href={`/campaigns/${encodeURIComponent(activeCampaign.id)}`}
+                  href={`/operations/${encodeURIComponent(activeOperation.id)}`}
                   onClick={(e) => {
                     e.preventDefault();
-                    navigate(`/campaigns/${encodeURIComponent(activeCampaign.id)}`);
+                    navigate(`/operations/${encodeURIComponent(activeOperation.id)}`);
                   }}
                 >
-                  {activeCampaign.title}
+                  {activeOperation.title}
                 </a>
                 <span className="breadcrumb-sep">/</span>
               </>
@@ -379,7 +375,7 @@ export const App: React.FC = () => {
                 onMissionRegenerated={(mission) => setOverrideMission(mission)}
               />
 
-              {activeCampaign && (
+              {activeOperation && (
                 <div className="mission-pager panel">
                   <button
                     type="button"
@@ -394,14 +390,14 @@ export const App: React.FC = () => {
                   </button>
 
                   <a
-                    href={`/campaigns/${encodeURIComponent(activeCampaign.id)}`}
+                    href={`/operations/${encodeURIComponent(activeOperation.id)}`}
                     className="btn"
                     onClick={(e) => {
                       e.preventDefault();
-                      navigate(`/campaigns/${encodeURIComponent(activeCampaign.id)}`);
+                      navigate(`/operations/${encodeURIComponent(activeOperation.id)}`);
                     }}
                   >
-                    Campaign Roster ({missionIdx + 1} / {missionTotal})
+                    Operation Roster ({missionIdx + 1} / {missionTotal})
                   </a>
 
                   <button
@@ -460,12 +456,12 @@ export const App: React.FC = () => {
       ) : (
         <main className="home-main">
           <HomePage
-            campaigns={campaigns}
+            operations={operations}
             progress={progress}
             loading={loading}
             error={error}
             onSelectMission={(mission) => navigate(`/missions/${encodeURIComponent(mission.id)}`)}
-            onSelectCampaign={(camp) => navigate(`/campaigns/${encodeURIComponent(camp.id)}`)}
+            onSelectOperation={(op) => navigate(`/operations/${encodeURIComponent(op.id)}`)}
           />
         </main>
       )}
@@ -484,14 +480,14 @@ export const App: React.FC = () => {
           </a>
           <span>·</span>
           <a
-            href="https://github.com/kringen/brasskeyops/tree/main/campaigns"
+            href="https://github.com/kringen/brasskeyops/tree/main/operations"
             target="_blank"
             rel="noreferrer"
           >
-            Contribute Campaigns
+            Contribute Operations
           </a>
           <span>·</span>
-          <span>Code: MIT · Campaigns: CC BY-SA 4.0</span>
+          <span>Code: MIT · Operations: CC BY-SA 4.0</span>
         </span>
       </footer>
     </div>

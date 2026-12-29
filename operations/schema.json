@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://brasskeyops.org/campaigns/schema.json",
+  "$id": "https://brasskeyops.org/operations/schema.json",
   "title": "Brass Key Ops Mission",
   "type": "object",
   "required": [

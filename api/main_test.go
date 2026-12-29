@@ -12,17 +12,17 @@ import (
 
 func newTestServer(t *testing.T) *Server {
 	t.Helper()
-	campaigns, err := LoadCampaigns("../campaigns")
+	operations, err := LoadOperations("../operations")
 	if err != nil {
-		t.Fatalf("LoadCampaigns failed: %v", err)
+		t.Fatalf("LoadOperations failed: %v", err)
 	}
-	if len(campaigns) == 0 {
-		t.Fatal("expected at least one campaign")
+	if len(operations) == 0 {
+		t.Fatal("expected at least one operation")
 	}
-	return NewServer(campaigns)
+	return NewServer(operations)
 }
 
-func TestHealthAndCampaigns(t *testing.T) {
+func TestHealthAndOperations(t *testing.T) {
 	srv := newTestServer(t)
 	h := srv.handler()
 
@@ -53,16 +53,16 @@ func TestHealthAndCampaigns(t *testing.T) {
 	}
 
 	res = httptest.NewRecorder()
-	h.ServeHTTP(res, httptest.NewRequest(http.MethodGet, "/api/campaigns", nil))
+	h.ServeHTTP(res, httptest.NewRequest(http.MethodGet, "/api/operations", nil))
 	if res.Code != http.StatusOK {
-		t.Fatalf("campaigns status %d", res.Code)
+		t.Fatalf("operations status %d", res.Code)
 	}
-	var campaigns []Campaign
-	if err := json.Unmarshal(res.Body.Bytes(), &campaigns); err != nil {
+	var operations []Operation
+	if err := json.Unmarshal(res.Body.Bytes(), &operations); err != nil {
 		t.Fatal(err)
 	}
-	if len(campaigns) == 0 || len(campaigns[0].Missions) < 4 {
-		t.Fatalf("expected campaign with missions, got %+v", campaigns)
+	if len(operations) == 0 || len(operations[0].Missions) < 4 {
+		t.Fatalf("expected operation with missions, got %+v", operations)
 	}
 }
 

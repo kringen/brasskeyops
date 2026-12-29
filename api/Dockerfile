@@ -14,10 +14,10 @@ RUN addgroup -S app && adduser -S app -G app
 WORKDIR /app
 
 COPY --from=builder /out/brasskeyops-api /app/brasskeyops-api
-COPY campaigns/ /app/campaigns/
+COPY operations/ /app/operations/
 
 ENV LISTEN_ADDR=:8080
-ENV CAMPAIGNS_DIR=/app/campaigns
+ENV OPERATIONS_DIR=/app/operations
 
 EXPOSE 8080
 USER app

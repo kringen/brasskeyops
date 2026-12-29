@@ -3,12 +3,12 @@ import { KOCH_ORDER } from '../audio/morseTable';
 import { CipherType, GenerateResponse, Mission } from '../types';
 
 interface PracticeGeneratorProps {
-  activeCampaignId?: string;
+  activeOperationId?: string;
   onMissionGenerated: (mission: Mission, generatedBy: string, seed?: number) => void;
 }
 
 export const PracticeGenerator: React.FC<PracticeGeneratorProps> = ({
-  activeCampaignId,
+  activeOperationId,
   onMissionGenerated,
 }) => {
   const [kochCount, setKochCount] = useState(12);
@@ -53,7 +53,7 @@ export const PracticeGenerator: React.FC<PracticeGeneratorProps> = ({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          campaign_id: activeCampaignId,
+          operation_id: activeOperationId,
           koch_pool: selectedLetters,
           language,
           framing_mode: framingMode,

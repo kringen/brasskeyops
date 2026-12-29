@@ -7,7 +7,7 @@ on:
     paths:
       - 'api/**'
       - 'web/**'
-      - 'campaigns/**'
+      - 'operations/**'
       - '.github/workflows/publish-images.yml'
   workflow_dispatch:
 

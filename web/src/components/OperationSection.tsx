@@ -1,65 +1,65 @@
 import React from 'react';
-import { Campaign, Mission, ProgressEntry } from '../types';
+import { Mission, Operation, ProgressEntry } from '../types';
 
-interface CampaignSectionProps {
-  campaign: Campaign;
+interface OperationSectionProps {
+  operation: Operation;
   progress: Record<string, ProgressEntry>;
   onSelectMission: (mission: Mission) => void;
-  onSelectCampaign?: (campaign: Campaign) => void;
+  onSelectOperation?: (operation: Operation) => void;
 }
 
-export const CampaignSection: React.FC<CampaignSectionProps> = ({
-  campaign,
+export const OperationSection: React.FC<OperationSectionProps> = ({
+  operation,
   progress,
   onSelectMission,
-  onSelectCampaign,
+  onSelectOperation,
 }) => {
   return (
     <section className="panel">
       <div className="home-campaign-header">
         <div>
           <div className="sidebar-section-title" style={{ marginBottom: '0.25rem' }}>
-            {campaign.era} · {campaign.theater}
+            {operation.era} · {operation.theater}
           </div>
           <h2 style={{ margin: '0 0 0.35rem 0', color: 'var(--accent-amber)' }}>
-            {onSelectCampaign ? (
+            {onSelectOperation ? (
               <a
-                href={`/campaigns/${encodeURIComponent(campaign.id)}`}
+                href={`/operations/${encodeURIComponent(operation.id)}`}
                 className="author-link"
                 onClick={(e) => {
                   e.preventDefault();
-                  onSelectCampaign(campaign);
+                  onSelectOperation(operation);
                 }}
               >
-                {campaign.title}
+                {operation.title}
               </a>
             ) : (
-              campaign.title
+              operation.title
             )}
           </h2>
           <p className="campaign-meta" style={{ margin: 0 }}>
-            {campaign.description}
+            {operation.description}
           </p>
         </div>
         <div className="campaign-meta" style={{ textAlign: 'right' }}>
-          <div>{campaign.missions.length} Missions</div>
+          <div>{operation.missions.length} Missions</div>
           <div>
             By{' '}
             <a
-              href={`https://github.com/${encodeURIComponent(campaign.author_github)}`}
+              href={`https://github.com/${encodeURIComponent(operation.author_github)}`}
               target="_blank"
               rel="noreferrer"
               className="author-link"
             >
-              @{campaign.author_github}
+              @{operation.author_github}
             </a>
-            {campaign.author_callsign ? ` (${campaign.author_callsign})` : ''}
+            {operation.author_callsign ? ` (${operation.author_callsign})` : ''}
           </div>
         </div>
       </div>
 
       <div className="mission-grid">
-        {campaign.missions.map((m) => {
+        {operation.missions.map((m) => {
           const prog = progress[m.id];
           const thumb = m.images && m.images.length > 0 ? m.images[0] : m.image;
           return (

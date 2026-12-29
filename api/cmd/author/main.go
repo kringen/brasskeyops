@@ -1,4 +1,4 @@
-// Command author is a CLI-only, offline campaign authoring helper that drafts
+// Command author is a CLI-only, offline operation authoring helper that drafts
 // historical mission briefings or flavor text using the Anthropic Messages API.
 //
 // It is intentionally isolated from the live Brass Key Ops web/API server so
@@ -41,7 +41,7 @@ type anthropicResponse struct {
 
 func main() {
 	promptFlag := flag.String("prompt", "", "Authoring prompt (e.g., draft a briefing or YAML mission)")
-	systemFlag := flag.String("system", "You are a WWII historical radio campaign author for Brass Key Ops. Output concise, historically plausible drafts suitable for CC BY-SA 4.0 mission packs.", "System prompt")
+	systemFlag := flag.String("system", "You are a WWII historical radio operation author for Brass Key Ops. Output concise, historically plausible drafts suitable for CC BY-SA 4.0 mission packs.", "System prompt")
 	outFlag := flag.String("out", "", "Optional output file path (defaults to stdout)")
 	modelFlag := flag.String("model", "", "Anthropic model override (defaults to ANTHROPIC_MODEL or claude-sonnet-4-20250514)")
 	maxTokensFlag := flag.Int("max-tokens", 0, "Max tokens override (defaults to ANTHROPIC_MAX_TOKENS or 1024)")

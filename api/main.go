@@ -16,18 +16,18 @@ import (
 )
 
 type Server struct {
-	campaigns    []Campaign
-	campaignsDir string
-	missions     map[string]Mission
-	packs        *transmission.Packs
-	mu           sync.RWMutex
-	progress     map[string]ProgressEntry
+	operations    []Operation
+	operationsDir string
+	missions      map[string]Mission
+	packs         *transmission.Packs
+	mu            sync.RWMutex
+	progress      map[string]ProgressEntry
 }
 
-func NewServer(campaigns []Campaign) *Server {
+func NewServer(operations []Operation) *Server {
 	missions := make(map[string]Mission)
-	for _, c := range campaigns {
-		for _, m := range c.Missions {
+	for _, op := range operations {
+		for _, m := range op.Missions {
 			missions[m.ID] = m
 		}
 	}
@@ -36,11 +36,11 @@ func NewServer(campaigns []Campaign) *Server {
 		log.Fatalf("failed to load embedded corpus packs: %v", err)
 	}
 	return &Server{
-		campaigns:    campaigns,
-		campaignsDir: resolveCampaignsDir(),
-		missions:     missions,
-		packs:        packs,
-		progress:     make(map[string]ProgressEntry),
+		operations:    operations,
+		operationsDir: resolveOperationsDir(),
+		missions:      missions,
+		packs:         packs,
+		progress:      make(map[string]ProgressEntry),
 	}
 }
 
@@ -69,7 +69,7 @@ func (s *Server) handler() http.Handler {
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{
 			"status":        "ok",
-			"campaigns":     len(s.campaigns),
+			"operations":    len(s.operations),
 			"missions":      len(s.missions),
 			"deterministic": true,
 			"engine":        "brasskeyops-go",
@@ -84,36 +84,36 @@ func (s *Server) handler() http.Handler {
 		})
 	})
 
-	mux.HandleFunc("GET /api/campaigns", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, http.StatusOK, s.campaigns)
+	mux.HandleFunc("GET /api/operations", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusOK, s.operations)
 	})
 
-	mux.HandleFunc("GET /api/campaigns/{id}", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /api/operations/{id}", func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
-		for _, c := range s.campaigns {
-			if c.ID == id {
-				writeJSON(w, http.StatusOK, c)
+		for _, op := range s.operations {
+			if op.ID == id {
+				writeJSON(w, http.StatusOK, op)
 				return
 			}
 		}
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "campaign not found"})
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "operation not found"})
 	})
 
-	mux.HandleFunc("GET /api/campaigns/{id}/images/{file}", func(w http.ResponseWriter, r *http.Request) {
-		campID := filepath.Base(r.PathValue("id"))
+	mux.HandleFunc("GET /api/operations/{id}/images/{file}", func(w http.ResponseWriter, r *http.Request) {
+		opID := filepath.Base(r.PathValue("id"))
 		file := filepath.Base(r.PathValue("file"))
-		if campID == "." || campID == ".." || file == "." || file == ".." {
+		if opID == "." || opID == ".." || file == "." || file == ".." {
 			http.NotFound(w, r)
 			return
 		}
-		imgPath := filepath.Join(s.campaignsDir, campID, "missions", "images", file)
+		imgPath := filepath.Join(s.operationsDir, opID, "missions", "images", file)
 		http.ServeFile(w, r, imgPath)
 	})
 
 	mux.HandleFunc("GET /api/missions", func(w http.ResponseWriter, r *http.Request) {
 		var list []Mission
-		for _, c := range s.campaigns {
-			list = append(list, c.Missions...)
+		for _, op := range s.operations {
+			list = append(list, op.Missions...)
 		}
 		writeJSON(w, http.StatusOK, list)
 	})
@@ -165,7 +165,7 @@ func (s *Server) handler() http.Handler {
 			}
 			m = Mission{
 				ID:            fmt.Sprintf("practice-%d", time.Now().UnixNano()),
-				CampaignID:    "practice",
+				OperationID:   "practice",
 				Order:         99,
 				Title:         "Procedural Field Intercept",
 				Mode:          "receive",
@@ -193,10 +193,10 @@ func (s *Server) handler() http.Handler {
 		if req.Language != "" {
 			m.Language = req.Language
 		}
-		if m.Language == "" && req.CampaignID != "" {
-			for _, c := range s.campaigns {
-				if c.ID == req.CampaignID && c.Language != "" {
-					m.Language = c.Language
+		if m.Language == "" && req.OperationID != "" {
+			for _, op := range s.operations {
+				if op.ID == req.OperationID && op.Language != "" {
+					m.Language = op.Language
 					break
 				}
 			}
@@ -324,20 +324,20 @@ func (s *Server) handler() http.Handler {
 	return withCORS(mux)
 }
 
-func resolveCampaignsDir() string {
-	if env := os.Getenv("CAMPAIGNS_DIR"); env != "" {
+func resolveOperationsDir() string {
+	if env := os.Getenv("OPERATIONS_DIR"); env != "" {
 		return env
 	}
 	candidates := []string{
-		"campaigns",
-		filepath.Join("..", "campaigns"),
+		"operations",
+		filepath.Join("..", "operations"),
 	}
 	for _, c := range candidates {
 		if info, err := os.Stat(c); err == nil && info.IsDir() {
 			return c
 		}
 	}
-	return "../campaigns"
+	return "../operations"
 }
 
 func loadDotEnv(paths ...string) {
@@ -369,14 +369,14 @@ func loadDotEnv(paths ...string) {
 
 func main() {
 	loadDotEnv(".env", filepath.Join("..", ".env"))
-	campaignsDir := resolveCampaignsDir()
-	campaigns, err := LoadCampaigns(campaignsDir)
+	operationsDir := resolveOperationsDir()
+	operations, err := LoadOperations(operationsDir)
 	if err != nil {
-		log.Fatalf("failed to load campaigns from %s: %v", campaignsDir, err)
+		log.Fatalf("failed to load operations from %s: %v", operationsDir, err)
 	}
-	log.Printf("loaded %d campaign(s) from %s", len(campaigns), campaignsDir)
+	log.Printf("loaded %d operation(s) from %s", len(operations), operationsDir)
 
-	srv := NewServer(campaigns)
+	srv := NewServer(operations)
 	address := os.Getenv("LISTEN_ADDR")
 	if address == "" {
 		address = ":8080"

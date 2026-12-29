@@ -25,7 +25,7 @@ export interface CipherConfig {
 
 export interface Mission {
   id: string;
-  campaign_id: string;
+  operation_id: string;
   order: number;
   title: string;
   mode: 'receive' | 'send' | 'qso';
@@ -52,7 +52,7 @@ export interface Mission {
   author_callsign?: string;
 }
 
-export interface Campaign {
+export interface Operation {
   id: string;
   title: string;
   era: string;

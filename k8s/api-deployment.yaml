@@ -31,8 +31,8 @@ spec:
           env:
             - name: LISTEN_ADDR
               value: ":8080"
-            - name: CAMPAIGNS_DIR
-              value: "/app/campaigns"
+            - name: OPERATIONS_DIR
+              value: "/app/operations"
           readinessProbe:
             httpGet:
               path: /api/health

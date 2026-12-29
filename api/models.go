@@ -40,7 +40,7 @@ type CipherConfig struct {
 
 type Mission struct {
 	ID             string        `json:"id" yaml:"id"`
-	CampaignID     string        `json:"campaign_id" yaml:"-"`
+	OperationID    string        `json:"operation_id" yaml:"-"`
 	Order          int           `json:"order" yaml:"order"`
 	Title          string        `json:"title" yaml:"title"`
 	Mode           string        `json:"mode" yaml:"mode"`
@@ -67,7 +67,7 @@ type Mission struct {
 	AuthorCallsign string        `json:"author_callsign,omitempty" yaml:"author_callsign"`
 }
 
-type Campaign struct {
+type Operation struct {
 	ID             string            `json:"id" yaml:"id"`
 	Title          string            `json:"title" yaml:"title"`
 	Era            string            `json:"era" yaml:"era"`
@@ -116,7 +116,7 @@ type ProgressEntry struct {
 
 type GenerateRequest struct {
 	MissionID              string                      `json:"mission_id,omitempty"`
-	CampaignID             string                      `json:"campaign_id,omitempty"`
+	OperationID            string                      `json:"operation_id,omitempty"`
 	KochPool               []string                    `json:"koch_pool,omitempty"`
 	Prompt                 string                      `json:"prompt,omitempty"`
 	SystemPrompt           string                      `json:"system_prompt,omitempty"`

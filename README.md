@@ -2,7 +2,7 @@
 
 *Intercept. Decode. Respond.*
 
-An open-source WWII-era Morse code (CW) trainer and signals intelligence game with Koch-method character progression, Farnsworth spacing, 1940s shortwave radio simulation, straight-key/iambic paddle support, field ciphers, and GitOps-style historical campaigns.
+An open-source WWII-era Morse code (CW) trainer and signals intelligence game with Koch-method character progression, Farnsworth spacing, 1940s shortwave radio simulation, straight-key/iambic paddle support, field ciphers, and GitOps-style historical operations.
 
 ---
 
@@ -37,7 +37,7 @@ The engine embeds three JSON corpus packs validated against JSON Schemas (`api/t
    - When `allowed_letters` is too tight to match any real words or abbreviations (e.g., `KM` or `ZX`), the engine optionally admits `essential` prosigns if `allow_essential_prosigns` is enabled, or falls back to 5-character code groups drawn strictly from `allowed_letters` (`used_fallback: true`). Output is guaranteed non-empty and never leaks characters outside `koch_pool`.
 
 ### 4. Offline CLI Authoring (`api/cmd/author`)
-LLM-assisted campaign drafting is isolated in a standalone CLI tool (`api/cmd/author/main.go`) that is never imported by the live API server or web application.
+LLM-assisted operation drafting is isolated in a standalone CLI tool (`api/cmd/author/main.go`) that is never imported by the live API server or web application.
 
 ---
 
@@ -46,7 +46,7 @@ LLM-assisted campaign drafting is isolated in a standalone CLI tool (`api/cmd/au
 ```bash
 make test                # Run go vet and unit tests (api + api/transmission)
 make build               # Build Go API binary and Vite production bundle
-make validate-campaigns  # Validate campaign YAMLs against campaigns/schema.json & Koch pools
+make validate-operations  # Validate operation YAMLs against operations/schema.json & Koch pools
 make validate-packs      # Validate embedded corpus JSON packs against JSON Schemas
 make dev-api             # Run Go API locally on :8080
 make dev-web             # Run Vite dev server locally on :5173
@@ -54,4 +54,4 @@ make dev-web             # Run Vite dev server locally on :5173
 
 ## Licensing
 - **Application code** (`api/`, `web/`, `k8s/`): **MIT License** ([LICENSE](file:///home/erik/source/brasskeyops/LICENSE)).
-- **Campaign & corpus content** (`campaigns/`, `api/transmission/packs/`): **CC BY-SA 4.0** ([campaigns/LICENSE](file:///home/erik/source/brasskeyops/campaigns/LICENSE)).
+- **Operation & corpus content** (`operations/`, `api/transmission/packs/`): **CC BY-SA 4.0** ([operations/LICENSE](file:///home/erik/source/brasskeyops/operations/LICENSE)).

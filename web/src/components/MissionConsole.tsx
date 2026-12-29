@@ -146,7 +146,7 @@ export const MissionConsole: React.FC<MissionConsoleProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           mission_id: mission.id,
-          campaign_id: mission.campaign_id,
+          operation_id: mission.operation_id,
           koch_pool: selectedPool,
           language,
           prompt: mission.prompt || mission.briefing,
@@ -658,7 +658,7 @@ export const MissionConsole: React.FC<MissionConsoleProps> = ({
           </a>
           {mission.author_callsign ? ` (${mission.author_callsign})` : ''}
         </span>
-        <span>Campaign Content: CC BY-SA 4.0</span>
+        <span>Operation Content: CC BY-SA 4.0</span>
       </div>
     </div>
   );

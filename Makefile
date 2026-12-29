@@ -1,16 +1,16 @@
 COMPOSE ?= podman compose
 
-.PHONY: help dev-api dev-web test fmt build validate-campaigns validate-packs compose-build compose-up compose-down compose-logs clean
+.PHONY: help dev-api dev-web test fmt build validate-operations validate-packs compose-build compose-up compose-down compose-logs clean
 
 help:
 	@echo "Brass Key Ops — Available targets:"
-	@echo "  make dev-api             Run Go API locally on :8080"
-	@echo "  make dev-web             Run Vite dev server locally on :5173"
-	@echo "  make test                Run Go vet and unit tests"
-	@echo "  make fmt                 Format Go source files with gofmt"
-	@echo "  make build               Build Go API binary and Vite production bundle"
-	@echo "  make validate-campaigns  Validate campaign YAML files against schema & Koch pool"
-	@echo "  make validate-packs      Validate embedded corpus JSON packs against JSON Schemas"
+	@echo "  make dev-api              Run Go API locally on :8080"
+	@echo "  make dev-web              Run Vite dev server locally on :5173"
+	@echo "  make test                 Run Go vet and unit tests"
+	@echo "  make fmt                  Format Go source files with gofmt"
+	@echo "  make build                Build Go API binary and Vite production bundle"
+	@echo "  make validate-operations  Validate operation YAML files against schema & Koch pool"
+	@echo "  make validate-packs       Validate embedded corpus JSON packs against JSON Schemas"
 	@echo "  make compose-build       Build container images with $(COMPOSE)"
 	@echo "  make compose-up          Start containerized stack in background"
 	@echo "  make compose-down        Stop containerized stack"
@@ -33,12 +33,12 @@ build:
 	cd api && go build -o ../bin/brasskeyops-api .
 	cd web && npm run build
 
-validate-campaigns:
+validate-operations:
 	python3 -c "\
 	import glob, json, sys, yaml; \
 	from jsonschema import validate; \
-	schema = json.load(open('campaigns/schema.json')); \
-	files = sorted(glob.glob('campaigns/*/missions/*.yaml')); \
+	schema = json.load(open('operations/schema.json')); \
+	files = sorted(glob.glob('operations/*/missions/*.yaml')); \
 	assert files, 'No mission files found'; \
 	[validate(yaml.safe_load(open(p)), schema) or print('OK:', p) for p in files]"
 

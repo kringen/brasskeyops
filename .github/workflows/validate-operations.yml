@@ -1,15 +1,15 @@
-name: Validate Campaigns
+name: Validate Operations
 
 on:
   pull_request:
     paths:
-      - 'campaigns/**'
+      - 'operations/**'
       - 'api/transmission/**'
   push:
     branches:
       - main
     paths:
-      - 'campaigns/**'
+      - 'operations/**'
       - 'api/transmission/**'
 
 jobs:
@@ -28,10 +28,10 @@ jobs:
           import glob, json, sys, yaml
           from jsonschema import validate
 
-          with open('campaigns/schema.json') as f:
+          with open('operations/schema.json') as f:
               schema = json.load(f)
 
-          mission_files = sorted(glob.glob('campaigns/*/missions/*.yaml'))
+          mission_files = sorted(glob.glob('operations/*/missions/*.yaml'))
           if not mission_files:
               print('No mission files found')
               sys.exit(1)
