@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: brasskeyops-prod
+  labels:
+    app.kubernetes.io/name: brasskeyops
+    app.kubernetes.io/part-of: brasskeyops-platform
+    environment: production
+    tier: production

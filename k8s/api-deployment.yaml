@@ -1,0 +1,80 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: brasskeyops-prod
+  labels:
+    app.kubernetes.io/name: brasskeyops-api
+    app.kubernetes.io/component: api
+    app.kubernetes.io/part-of: brasskeyops-platform
+    environment: production
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: brasskeyops-api
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: brasskeyops-api
+        app.kubernetes.io/component: api
+        app.kubernetes.io/part-of: brasskeyops-platform
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/kringen/brasskeyops-api:latest
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          env:
+            - name: LISTEN_ADDR
+              value: ":8080"
+            - name: CAMPAIGNS_DIR
+              value: "/app/campaigns"
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            timeoutSeconds: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  namespace: brasskeyops-prod
+  labels:
+    app.kubernetes.io/name: brasskeyops-api
+    app.kubernetes.io/component: api
+    app.kubernetes.io/part-of: brasskeyops-platform
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: brasskeyops-api
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP
