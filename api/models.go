@@ -1,6 +1,10 @@
 package main
 
-import "time"
+import (
+	"time"
+
+	"github.com/brasskeyops/brasskeyops/api/transmission"
+)
 
 type RadioAudioConfig struct {
 	RadioProfile    string   `json:"radio_profile,omitempty" yaml:"radio_profile"`
@@ -41,6 +45,7 @@ type Mission struct {
 	Title          string        `json:"title" yaml:"title"`
 	Mode           string        `json:"mode" yaml:"mode"`
 	Callsign       string        `json:"callsign,omitempty" yaml:"callsign"`
+	FrequencyMHz   float64       `json:"frequency_mhz,omitempty" yaml:"frequency_mhz"`
 	Briefing       string        `json:"briefing" yaml:"briefing"`
 	Scene          string        `json:"scene,omitempty" yaml:"scene"`
 	Image          string        `json:"image,omitempty" yaml:"image"`
@@ -110,19 +115,31 @@ type ProgressEntry struct {
 }
 
 type GenerateRequest struct {
-	MissionID    string        `json:"mission_id,omitempty"`
-	CampaignID   string        `json:"campaign_id,omitempty"`
-	KochPool     []string      `json:"koch_pool,omitempty"`
-	Prompt       string        `json:"prompt,omitempty"`
-	SystemPrompt string        `json:"system_prompt,omitempty"`
-	Language     string        `json:"language,omitempty"`
-	Cipher       *CipherConfig `json:"cipher,omitempty"`
-	CharacterWPM int           `json:"character_wpm,omitempty"`
-	EffectiveWPM int           `json:"effective_wpm,omitempty"`
+	MissionID              string                      `json:"mission_id,omitempty"`
+	CampaignID             string                      `json:"campaign_id,omitempty"`
+	KochPool               []string                    `json:"koch_pool,omitempty"`
+	Prompt                 string                      `json:"prompt,omitempty"`
+	SystemPrompt           string                      `json:"system_prompt,omitempty"`
+	Language               string                      `json:"language,omitempty"`
+	Cipher                 *CipherConfig               `json:"cipher,omitempty"`
+	CharacterWPM           int                         `json:"character_wpm,omitempty"`
+	EffectiveWPM           int                         `json:"effective_wpm,omitempty"`
+	Seed                   *int64                      `json:"seed,omitempty"`
+	MissionVersion         string                      `json:"mission_version,omitempty"`
+	Salt                   string                      `json:"salt,omitempty"`
+	WordCount              int                         `json:"word_count,omitempty"`
+	MinWordLen             int                         `json:"min_word_len,omitempty"`
+	FramingMode            string                      `json:"framing_mode,omitempty"`
+	OutputMode             string                      `json:"output_mode,omitempty"`
+	Weights                *transmission.BucketWeights `json:"weights,omitempty"`
+	AllowEssentialProsigns bool                        `json:"allow_essential_prosigns,omitempty"`
 }
 
 type GenerateResponse struct {
-	Mission     Mission `json:"mission"`
-	GeneratedBy string  `json:"generated_by"`
-	ClaudeError string  `json:"claude_error,omitempty"`
+	Mission      Mission `json:"mission"`
+	GeneratedBy  string  `json:"generated_by"`
+	Seed         int64   `json:"seed"`
+	FramingMode  string  `json:"framing_mode"`
+	OutputMode   string  `json:"output_mode"`
+	UsedFallback bool    `json:"used_fallback"`
 }

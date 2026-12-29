@@ -4,21 +4,18 @@ import { CipherType, GenerateResponse, Mission } from '../types';
 
 interface PracticeGeneratorProps {
   activeCampaignId?: string;
-  defaultSystemPrompt?: string;
-  onMissionGenerated: (mission: Mission, generatedBy: string, claudeError?: string) => void;
+  onMissionGenerated: (mission: Mission, generatedBy: string, seed?: number) => void;
 }
 
 export const PracticeGenerator: React.FC<PracticeGeneratorProps> = ({
   activeCampaignId,
-  defaultSystemPrompt,
   onMissionGenerated,
 }) => {
   const [kochCount, setKochCount] = useState(12);
   const [selectedLetters, setSelectedLetters] = useState<string[]>(KOCH_ORDER.slice(0, 12));
   const [language, setLanguage] = useState<'english' | 'german' | 'french' | 'russian'>('english');
-  const [prompt, setPrompt] = useState(
-    'Generate a 1944 Normandy resistance reconnaissance intercept.',
-  );
+  const [framingMode, setFramingMode] = useState<'none' | 'station_hdr' | 'full_net'>('none');
+  const [salt, setSalt] = useState('');
   const [cipherType, setCipherType] = useState<'none' | CipherType>('none');
   const [cipherKey, setCipherKey] = useState('4');
   const [charWpm, setCharWpm] = useState(20);
@@ -59,8 +56,8 @@ export const PracticeGenerator: React.FC<PracticeGeneratorProps> = ({
           campaign_id: activeCampaignId,
           koch_pool: selectedLetters,
           language,
-          prompt,
-          system_prompt: defaultSystemPrompt,
+          framing_mode: framingMode,
+          salt: salt.trim() || undefined,
           character_wpm: charWpm,
           effective_wpm: effWpm,
           cipher:
@@ -78,7 +75,7 @@ export const PracticeGenerator: React.FC<PracticeGeneratorProps> = ({
         throw new Error(errBody.error || `HTTP ${res.status}`);
       }
       const data: GenerateResponse = await res.json();
-      onMissionGenerated(data.mission, data.generated_by, data.claude_error);
+      onMissionGenerated(data.mission, data.generated_by, data.seed);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Generation failed');
     } finally {
@@ -91,10 +88,10 @@ export const PracticeGenerator: React.FC<PracticeGeneratorProps> = ({
       <div className="tactile-header">
         <div>
           <h3 className="sidebar-section-title" style={{ margin: 0 }}>
-            AI Koch &amp; Cipher Practice Generator (Claude)
+            Procedural Koch &amp; Cipher Practice Generator
           </h3>
           <div className="campaign-meta">
-            Pick your Koch letters (or custom set) and instructions; the API generates and optionally encrypts the intercept.
+            Pick your Koch letters, language, and radio framing; the deterministic Go engine builds and optionally encrypts the intercept with zero AI calls.
           </div>
         </div>
       </div>
@@ -179,13 +176,28 @@ export const PracticeGenerator: React.FC<PracticeGeneratorProps> = ({
         </label>
 
         <label className="campaign-meta" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+          Framing:
+          <select
+            className="btn"
+            value={framingMode}
+            onChange={(e) =>
+              setFramingMode(e.target.value as 'none' | 'station_hdr' | 'full_net')
+            }
+          >
+            <option value="none">None</option>
+            <option value="station_hdr">Station Header (DE / K)</option>
+            <option value="full_net">Full Net (CQ DE / AR SK)</option>
+          </select>
+        </label>
+
+        <label className="campaign-meta" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
           Encryption:
           <select
             className="btn"
             value={cipherType}
             onChange={(e) => handleCipherTypeChange(e.target.value as 'none' | CipherType)}
           >
-            <option value="none">None (Koch Plaintext CW)</option>
+            <option value="none">None (Koch Clear-Text CW)</option>
             <option value="caesar">Caesar Shift</option>
             <option value="vigenere">Vigenère Keyword</option>
             <option value="one_time_pad">One-Time Pad</option>
@@ -209,14 +221,15 @@ export const PracticeGenerator: React.FC<PracticeGeneratorProps> = ({
 
       <div style={{ marginBottom: '0.75rem' }}>
         <label className="campaign-meta" style={{ display: 'block', marginBottom: '0.25rem' }}>
-          Claude Scenario / Traffic Prompt:
+          Optional Replay Salt / Daily Code (leave blank for new drill):
         </label>
         <input
           type="text"
           className="logbook-input"
+          placeholder="e.g. 2026-06-06 or club-net-alpha"
           style={{ minHeight: 'unset', padding: '0.45rem 0.65rem', fontSize: '0.9rem', textTransform: 'none', letterSpacing: 'normal' }}
-          value={prompt}
-          onChange={(e) => setPrompt(e.target.value)}
+          value={salt}
+          onChange={(e) => setSalt(e.target.value)}
         />
       </div>
 
@@ -225,8 +238,9 @@ export const PracticeGenerator: React.FC<PracticeGeneratorProps> = ({
           type="submit"
           className="btn btn-primary"
           disabled={generating || selectedLetters.length < 2}
+          title="Attempts to generate real words and radio abbreviations from your selected characters; falls back to code groups when few letters are selected."
         >
-          {generating ? 'Generating Intercept...' : 'Generate AI Intercept'}
+          {generating ? 'Generating Intercept...' : 'Generate Intercept'}
         </button>
         {selectedLetters.length < 2 && (
           <span className="campaign-meta">Select at least 2 characters.</span>

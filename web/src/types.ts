@@ -30,6 +30,7 @@ export interface Mission {
   title: string;
   mode: 'receive' | 'send' | 'qso';
   callsign?: string;
+  frequency_mhz?: number;
   briefing: string;
   scene?: string;
   image?: string;
@@ -91,6 +92,9 @@ export interface ProgressEntry {
 
 export interface GenerateResponse {
   mission: Mission;
-  generated_by: 'claude' | 'fallback';
-  claude_error?: string;
+  generated_by: 'engine' | 'fallback';
+  seed?: number;
+  framing_mode?: string;
+  output_mode?: string;
+  used_fallback?: boolean;
 }

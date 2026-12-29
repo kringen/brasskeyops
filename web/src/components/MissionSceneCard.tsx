@@ -66,7 +66,10 @@ export const MissionSceneCard: React.FC<MissionSceneCardProps> = ({ mission }) =
 
       <div className="scene-overlay-top">
         <span className="scene-stamp">CLASSIFIED // SOE RECON</span>
-        <span className="scene-coords">{meta.coords}</span>
+        <span className="scene-coords">
+          {mission.frequency_mhz ? `${mission.frequency_mhz.toFixed(3)} MHz · ` : ''}
+          {meta.coords}
+        </span>
       </div>
 
       {imageList.length > 1 && (

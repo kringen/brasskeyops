@@ -39,6 +39,11 @@
     "callsign": {
       "type": "string"
     },
+    "frequency_mhz": {
+      "type": "number",
+      "minimum": 1.8,
+      "maximum": 30.0
+    },
     "scene": {
       "type": "string",
       "enum": [

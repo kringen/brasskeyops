@@ -6,9 +6,6 @@ services:
     environment:
       LISTEN_ADDR: ":8080"
       CAMPAIGNS_DIR: "/app/campaigns"
-      ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
-      ANTHROPIC_MODEL: "${ANTHROPIC_MODEL:-claude-sonnet-4-20250514}"
-      ANTHROPIC_MAX_TOKENS: "${ANTHROPIC_MAX_TOKENS:-1024}"
     volumes:
       - ./campaigns:/app/campaigns:ro,Z
     ports:

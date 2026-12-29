@@ -3,6 +3,7 @@ order: 5
 title: "05: Caesar Shift Intercept"
 mode: receive
 callsign: "G7A"
+frequency_mhz: 7.140
 scene: cipher_bunker
 images:
   - caesar-intercept-0.jpeg

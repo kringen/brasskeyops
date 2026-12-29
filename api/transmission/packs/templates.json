@@ -1,0 +1,69 @@
+{
+  "pack_id": "wwii-core-templates",
+  "version": "1.0.0",
+  "author": "Brass Key Ops Contributors (kringen / KR4HUO)",
+  "license": "CC-BY-SA-4.0",
+  "source_notes": "Structured wartime radio grammar templates using weighted slot fillers for clear-text CW drills and pre-cipher plaintexts.",
+  "templates": [
+    {
+      "id": "call-qcode-prosign",
+      "pattern": "DE [CALL] [QCODE] [PROSIGN]",
+      "weight": 12,
+      "mode": "clear_text"
+    },
+    {
+      "id": "op-grid-status",
+      "pattern": "[BREVITY] [WORD] [WORD] [STATUS]",
+      "weight": 14,
+      "mode": "both"
+    },
+    {
+      "id": "msg-num-rpt",
+      "pattern": "MSG [NUM] RPT [COUNT] [PROSIGN]",
+      "weight": 10,
+      "mode": "clear_text"
+    },
+    {
+      "id": "tactical-movement",
+      "pattern": "[WORD] [WORD] [WORD]",
+      "weight": 16,
+      "mode": "both"
+    },
+    {
+      "id": "intel-four-word",
+      "pattern": "[WORD] [WORD] [WORD] [WORD]",
+      "weight": 12,
+      "mode": "cipher_input"
+    },
+    {
+      "id": "sector-brief",
+      "pattern": "[BREVITY] [WORD] [STATUS] [PROSIGN]",
+      "weight": 11,
+      "mode": "clear_text"
+    },
+    {
+      "id": "qso-status",
+      "pattern": "[CALL] DE [CALL] [QCODE] [WORD] [PROSIGN]",
+      "weight": 10,
+      "mode": "clear_text"
+    },
+    {
+      "id": "short-alert",
+      "pattern": "[WORD] [STATUS]",
+      "weight": 10,
+      "mode": "cipher_input"
+    },
+    {
+      "id": "recon-grid",
+      "pattern": "[BREVITY] [GRID] [WORD] [STATUS]",
+      "weight": 9,
+      "mode": "clear_text"
+    },
+    {
+      "id": "crypto-dispatch",
+      "pattern": "[BREVITY] [WORD] [WORD]",
+      "weight": 10,
+      "mode": "both"
+    }
+  ]
+}

@@ -11,13 +11,15 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/brasskeyops/brasskeyops/api/transmission"
 )
 
 type Server struct {
 	campaigns    []Campaign
 	campaignsDir string
 	missions     map[string]Mission
-	claude       *ClaudeClient
+	packs        *transmission.Packs
 	mu           sync.RWMutex
 	progress     map[string]ProgressEntry
 }
@@ -29,11 +31,15 @@ func NewServer(campaigns []Campaign) *Server {
 			missions[m.ID] = m
 		}
 	}
+	packs, err := transmission.DefaultPacks()
+	if err != nil {
+		log.Fatalf("failed to load embedded corpus packs: %v", err)
+	}
 	return &Server{
 		campaigns:    campaigns,
 		campaignsDir: resolveCampaignsDir(),
 		missions:     missions,
-		claude:       NewClaudeClientFromEnv(),
+		packs:        packs,
 		progress:     make(map[string]ProgressEntry),
 	}
 }
@@ -62,10 +68,19 @@ func (s *Server) handler() http.Handler {
 
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{
-			"status":            "ok",
-			"campaigns":         len(s.campaigns),
-			"missions":          len(s.missions),
-			"claude_configured": s.claude != nil && s.claude.APIKey != "",
+			"status":        "ok",
+			"campaigns":     len(s.campaigns),
+			"missions":      len(s.missions),
+			"deterministic": true,
+			"engine":        "brasskeyops-go",
+		})
+	})
+
+	mux.HandleFunc("GET /api/packs/meta", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusOK, []transmission.PackMetadata{
+			s.packs.Words.PackMetadata,
+			s.packs.Abbreviations.PackMetadata,
+			s.packs.Templates.PackMetadata,
 		})
 	})
 
@@ -122,6 +137,7 @@ func (s *Server) handler() http.Handler {
 			return
 		}
 
+		baseMissionID := req.MissionID
 		var m Mission
 		if req.MissionID != "" {
 			s.mu.RLock()
@@ -134,9 +150,10 @@ func (s *Server) handler() http.Handler {
 			m = existing
 			m.ID = fmt.Sprintf("%s-gen-%d", existing.ID, time.Now().UnixNano())
 		} else {
+			baseMissionID = "practice"
 			pool := req.KochPool
 			if len(pool) < 2 {
-				pool = DefaultKochOrder[:6]
+				pool = transmission.DefaultKochOrder[:6]
 			}
 			charWPM := req.CharacterWPM
 			if charWPM < 5 {
@@ -147,13 +164,14 @@ func (s *Server) handler() http.Handler {
 				effWPM = 10
 			}
 			m = Mission{
-				ID:            fmt.Sprintf("ai-practice-%d", time.Now().UnixNano()),
-				CampaignID:    "ai-practice",
+				ID:            fmt.Sprintf("practice-%d", time.Now().UnixNano()),
+				CampaignID:    "practice",
 				Order:         99,
-				Title:         "AI Field Intercept",
+				Title:         "Procedural Field Intercept",
 				Mode:          "receive",
 				Callsign:      "G7A",
-				Briefing:      "Dynamic CW intercept generated for your selected Koch character pool.",
+				FrequencyMHz:  5.415,
+				Briefing:      "Deterministic CW intercept generated from embedded WWII corpus packs for your selected Koch pool.",
 				KochPool:      pool,
 				CharacterWPM:  charWPM,
 				EffectiveWPM:  effWPM,
@@ -165,66 +183,102 @@ func (s *Server) handler() http.Handler {
 					PitchHz:      680,
 					RadioProfile: "b2_suitcase",
 				},
-				AuthorGitHub: "claude-ai",
+				AuthorGitHub: "brasskeyops",
 			}
 		}
 
 		if len(req.KochPool) >= 2 {
 			m.KochPool = req.KochPool
 		}
-		if req.Prompt != "" {
-			m.Prompt = req.Prompt
-		}
-		if m.Prompt == "" {
-			m.Prompt = "Generate a WWII European theater radio intercept."
-		}
 		if req.Language != "" {
 			m.Language = req.Language
 		}
-		if req.SystemPrompt != "" {
-			m.SystemPrompt = req.SystemPrompt
-		}
-		if m.SystemPrompt == "" && req.CampaignID != "" {
+		if m.Language == "" && req.CampaignID != "" {
 			for _, c := range s.campaigns {
-				if c.ID == req.CampaignID {
-					m.SystemPrompt = c.SystemPrompt
-					if m.Language == "" {
-						m.Language = c.Language
-					}
+				if c.ID == req.CampaignID && c.Language != "" {
+					m.Language = c.Language
 					break
 				}
 			}
-		}
-		if m.SystemPrompt == "" && len(s.campaigns) > 0 {
-			m.SystemPrompt = s.campaigns[0].SystemPrompt
 		}
 		if req.Cipher != nil {
 			m.Cipher = req.Cipher
 		}
 
-		traffic, plain, source, claudeErr, err := s.claude.GenerateMissionTraffic(
-			r.Context(),
-			m.KochPool,
-			m.Prompt,
-			m.SystemPrompt,
-			m.Language,
-			m.Cipher,
-		)
+		version := req.MissionVersion
+		if version == "" {
+			version = "v1"
+		}
+		var seed int64
+		if req.Seed != nil {
+			seed = *req.Seed
+		} else if strings.TrimSpace(req.Salt) != "" {
+			seed = transmission.MissionSeed(baseMissionID, version, req.Salt)
+		} else {
+			salt := fmt.Sprintf("%s-%d", transmission.DailySalt(time.Now()), time.Now().UnixNano())
+			seed = transmission.MissionSeed(baseMissionID, version, salt)
+		}
+
+		outputMode := req.OutputMode
+		if m.Cipher != nil {
+			outputMode = transmission.OutputCipherInput
+		} else if outputMode == "" {
+			outputMode = transmission.OutputClearText
+		}
+
+		cfg := transmission.TransmissionConfig{
+			Seed:                   seed,
+			WordCount:              req.WordCount,
+			AllowedLetters:         m.KochPool,
+			MinWordLen:             req.MinWordLen,
+			FramingMode:            req.FramingMode,
+			OutputMode:             outputMode,
+			Language:               m.Language,
+			StationCallsign:        m.Callsign,
+			AllowEssentialProsigns: req.AllowEssentialProsigns,
+		}
+		if req.Weights != nil {
+			cfg.Weights = *req.Weights
+		}
+		if m.Cipher != nil && m.Cipher.Type == "one_time_pad" {
+			cfg.MaxLetters = len(normalizeAlphaKey(m.Cipher.Key))
+		}
+
+		genRes, err := transmission.GenerateWithPacks(s.packs, cfg)
 		if err != nil {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 			return
 		}
-		m.TrafficText = traffic
-		m.Plaintext = plain
+
+		if m.Cipher != nil {
+			plain := genRes.Text
+			encrypted, encErr := EncryptText(plain, *m.Cipher)
+			if encErr != nil {
+				writeJSON(w, http.StatusBadRequest, map[string]string{"error": encErr.Error()})
+				return
+			}
+			m.Plaintext = plain
+			m.TrafficText = encrypted
+		} else {
+			m.Plaintext = ""
+			m.TrafficText = genRes.Text
+		}
 
 		s.mu.Lock()
 		s.missions[m.ID] = m
 		s.mu.Unlock()
 
+		source := "engine"
+		if genRes.UsedFallback {
+			source = "fallback"
+		}
 		writeJSON(w, http.StatusOK, GenerateResponse{
-			Mission:     m,
-			GeneratedBy: source,
-			ClaudeError: claudeErr,
+			Mission:      m,
+			GeneratedBy:  source,
+			Seed:         genRes.Seed,
+			FramingMode:  genRes.FramingMode,
+			OutputMode:   genRes.OutputMode,
+			UsedFallback: genRes.UsedFallback,
 		})
 	})
 

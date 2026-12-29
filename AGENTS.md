@@ -10,11 +10,11 @@ Brass Key Ops is an open-source, WWII-themed Morse code (CW) trainer and signals
 
 ## Tech Stack & Architecture
 - **Frontend (`web/`):** TypeScript (React + Vite) with **Web Audio API** for zero-latency CW sidetone generation, Farnsworth timing, 1940s shortwave tube radio simulation, and keying input (Spacebar straight key, `Z`/`X` dual-paddle iambic simulation). Uses History API routes (`/`, `/campaigns/<id>`, `/missions/<id>`, `/cipher-lab`) with breadcrumbs and previous/next mission navigation.
-- **Backend API (`api/`):** Go 1.25 REST API (`gofmt` / `go vet` clean) using `gopkg.in/yaml.v3`. Serves campaign catalogs, mission metadata, mission images (`/api/campaigns/{id}/images/{file}`), attempt grading, in-memory progress, and dynamic Claude AI traffic generation (`POST /api/generate`).
-- **Containers & Local Dev:** `docker-compose.yml` (`podman compose` with SELinux `:ro,Z` mount on `./campaigns`), `api/Dockerfile`, `web/Dockerfile` + `web/nginx.conf`, and root `Makefile` (`make test`, `make build`, `make compose-up`, `make dev-api`, `make dev-web`).
+- **Backend API (`api/`):** Go 1.25 REST API (`gofmt` / `go vet` clean) using `gopkg.in/yaml.v3`. Serves campaign catalogs, mission metadata, mission images (`/api/campaigns/{id}/images/{file}`), attempt grading, in-memory progress, and deterministic procedural CW traffic generation (`POST /api/generate` via `api/transmission`).
+- **Containers & Local Dev:** `docker-compose.yml` (`podman compose` with SELinux `:ro,Z` mount on `./campaigns`), `api/Dockerfile`, `web/Dockerfile` + `web/nginx.conf`, and root `Makefile` (`make test`, `make build`, `make validate-campaigns`, `make validate-packs`, `make compose-up`, `make dev-api`, `make dev-web`).
 - **Database (Planned / Production):** PostgreSQL (`JSONB` for flexible mission modifiers and missed-character scorecards).
 - **Deployment (`k8s/`):** Kubernetes manifests (stateless web/api Deployments, PostgreSQL StatefulSet with PVC, TLS Ingress via `cert-manager` + NGINX Ingress Controller, and an idempotent campaign sync initContainer/Job).
-- **CI/CD (`.github/workflows/`):** Validates PR-submitted campaign YAML files against `campaigns/schema.json` and verifies that every character in `traffic_text` belongs to the mission's declared `koch_pool`.
+- **CI/CD (`.github/workflows/`):** Validates PR-submitted campaign YAML files against `campaigns/schema.json` (plus Koch pool membership) and validates embedded corpus packs (`api/transmission/packs/*.json`) against `api/transmission/schemas/*.schema.json`.
 
 ## Visual & UX Aesthetic
 - **Theme:** Brushed brass/amber accents on olive drab / charcoal "blackout room" dark mode, with aged-paper/logbook option for light mode.
@@ -39,10 +39,11 @@ Brass Key Ops is an open-source, WWII-themed Morse code (CW) trainer and signals
 4. **Field Ciphers & Tactile Cipher Lab:**
    - Supported `cipher.type` values: `caesar` (Brass Cipher Disk), `vigenere` (26×26 Tabula Recta), `one_time_pad` (SOE Silk Sheet with burn toggle), and `enigma` (Wehrmacht Enigma I 3-rotor `I`–`V`, `UKW-B`/`C`, Steckerbrett plugboard, key format `I-II-III|B|MCK|AB CD`).
    - Cipher missions grade both CW copy accuracy and `decoded_submitted` plaintext accuracy.
-5. **Koch Gating & AI Traffic Generation (`POST /api/generate`):**
+5. **Koch Gating & Deterministic Traffic Generation (`POST /api/generate`):**
    - Every mission declares an explicit `koch_pool` array; users can also customize practice letters and language (`english`, `german`, `french`, `russian`) inside any mission.
    - CI validation **must** fail if `traffic_text` contains any character outside `koch_pool` (ignoring spaces).
-   - Dynamic traffic generation uses Anthropic Claude (`ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `ANTHROPIC_MAX_TOKENS` via `.env`, never committed) with campaign `system_prompt` context and falls back to local generation if no key is set. Keep `ANTHROPIC_MAX_TOKENS` $\ge 1024$ so models do not exhaust tokens before emitting a `text` block.
+   - Dynamic traffic generation runs deterministically in Go (`api/transmission`) using `//go:embed` corpus packs (`words.json`, `abbreviations.json`, `templates.json`), SHA-256 `MissionSeed(missionID, version, salt)` seeding, weighted buckets, framing modes (`none`, `station_hdr`, `full_net`), and strict Koch-subset code-group fallback (`used_fallback: true`) with zero live LLM calls.
+   - Optional Claude-assisted campaign authoring is isolated in a standalone CLI tool (`api/cmd/author/main.go`, using `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `ANTHROPIC_MAX_TOKENS >= 1024` via `.env`) and is never imported by the live API server.
 6. **Contributor Attribution:**
    - Every campaign and mission supports `author_github` (linked to `https://github.com/<author>`) and optional `author_callsign` (amateur radio callsign), rendered on the campaign header and mission briefing card.
 
@@ -53,9 +54,9 @@ brasskeyops/
 ├── LICENSE                    # MIT License (code)
 ├── Makefile                   # Local dev, test, build, and Podman Compose targets
 ├── README.md
-├── .env.example               # Template for ANTHROPIC_API_KEY / ANTHROPIC_MODEL / ANTHROPIC_MAX_TOKENS
+├── .env.example               # Template for LISTEN_ADDR and CLI-only ANTHROPIC_* vars
 ├── docker-compose.yml         # API + Nginx SPA stack (Podman Compose compatible)
-├── api/                       # Go REST API, cipher engine, Claude client, campaign loader
+├── api/                       # Go REST API, cipher engine, transmission engine, cmd/author CLI
 ├── web/                       # Frontend SPA, Web Audio CW engine, public/images/
 ├── campaigns/
 │   ├── LICENSE                # CC BY-SA 4.0 (content)

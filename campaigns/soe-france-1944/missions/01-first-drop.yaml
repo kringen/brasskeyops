@@ -3,6 +3,7 @@ order: 1
 title: "01: First Drop"
 mode: receive
 callsign: "G7A"
+frequency_mhz: 3.580
 scene: barn_radio
 images:
   - first-drop-0.jpg

@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"github.com/brasskeyops/brasskeyops/api/transmission"
 )
 
 func newTestServer(t *testing.T) *Server {
@@ -28,6 +30,26 @@ func TestHealthAndCampaigns(t *testing.T) {
 	h.ServeHTTP(res, httptest.NewRequest(http.MethodGet, "/api/health", nil))
 	if res.Code != http.StatusOK {
 		t.Fatalf("health status %d", res.Code)
+	}
+	var health map[string]any
+	if err := json.Unmarshal(res.Body.Bytes(), &health); err != nil {
+		t.Fatal(err)
+	}
+	if health["deterministic"] != true {
+		t.Fatalf("expected deterministic=true in health response, got %+v", health)
+	}
+
+	res = httptest.NewRecorder()
+	h.ServeHTTP(res, httptest.NewRequest(http.MethodGet, "/api/packs/meta", nil))
+	if res.Code != http.StatusOK {
+		t.Fatalf("packs meta status %d", res.Code)
+	}
+	var metas []transmission.PackMetadata
+	if err := json.Unmarshal(res.Body.Bytes(), &metas); err != nil {
+		t.Fatal(err)
+	}
+	if len(metas) != 3 {
+		t.Fatalf("expected 3 pack metadata entries, got %d", len(metas))
 	}
 
 	res = httptest.NewRecorder()
@@ -157,50 +179,47 @@ func TestCiphersAndCipherGrading(t *testing.T) {
 	}
 }
 
-func TestGenerateDynamicKochAndCipherMission(t *testing.T) {
+func TestGenerateDeterministicKochAndCipherMission(t *testing.T) {
 	srv := newTestServer(t)
 	h := srv.handler()
 
-	// 1. Plaintext Koch-gated generation (fallback when no API key)
+	// 1. Plaintext Koch-gated generation with explicit salt (reproducible)
 	body, _ := json.Marshal(GenerateRequest{
 		KochPool:     []string{"K", "M", "U"},
-		Prompt:       "Normandy calibration",
+		Salt:         "2026-06-06",
 		CharacterWPM: 20,
 		EffectiveWPM: 10,
 	})
-	res := httptest.NewRecorder()
-	h.ServeHTTP(res, httptest.NewRequest(http.MethodPost, "/api/generate", bytes.NewReader(body)))
-	if res.Code != http.StatusOK {
-		t.Fatalf("generate status %d: %s", res.Code, res.Body.String())
+	res1 := httptest.NewRecorder()
+	h.ServeHTTP(res1, httptest.NewRequest(http.MethodPost, "/api/generate", bytes.NewReader(body)))
+	if res1.Code != http.StatusOK {
+		t.Fatalf("generate status %d: %s", res1.Code, res1.Body.String())
 	}
-	var genRes GenerateResponse
-	if err := json.Unmarshal(res.Body.Bytes(), &genRes); err != nil {
+	res2 := httptest.NewRecorder()
+	h.ServeHTTP(res2, httptest.NewRequest(http.MethodPost, "/api/generate", bytes.NewReader(body)))
+	if res2.Code != http.StatusOK {
+		t.Fatalf("generate status %d: %s", res2.Code, res2.Body.String())
+	}
+	var gen1, gen2 GenerateResponse
+	if err := json.Unmarshal(res1.Body.Bytes(), &gen1); err != nil {
 		t.Fatal(err)
 	}
-	if err := ValidateKochPool(genRes.Mission); err != nil {
+	if err := json.Unmarshal(res2.Body.Bytes(), &gen2); err != nil {
+		t.Fatal(err)
+	}
+	if gen1.Seed != gen2.Seed || gen1.Mission.TrafficText != gen2.Mission.TrafficText {
+		t.Fatalf("expected identical seeded output: %+v vs %+v", gen1, gen2)
+	}
+	if err := ValidateKochPool(gen1.Mission); err != nil {
 		t.Fatalf("generated mission violated koch_pool: %v", err)
 	}
 
-	// 2. Mock Claude HTTP server + Enigma encryption + attempt grading
-	mockClaude := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("x-api-key") != "test-key" {
-			t.Fatalf("missing x-api-key header")
-		}
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"content":[{"type":"text","text":"PANZER WEST"}]}`))
-	}))
-	defer mockClaude.Close()
-
-	srv.claude = &ClaudeClient{
-		APIKey:     "test-key",
-		Model:      "claude-sonnet-4-20250514",
-		BaseURL:    mockClaude.URL,
-		HTTPClient: mockClaude.Client(),
-	}
-
+	// 2. Deterministic Enigma cipher mission + attempt grading
+	seed := int64(19440606)
 	encBody, _ := json.Marshal(GenerateRequest{
 		KochPool: []string{"K", "M", "U", "R"},
-		Prompt:   "Enemy armor movement",
+		Language: "english",
+		Seed:     &seed,
 		Cipher:   &CipherConfig{Type: "enigma", Key: "I-II-III|B|MCK|AB CD"},
 	})
 	encRes := httptest.NewRecorder()
@@ -212,18 +231,25 @@ func TestGenerateDynamicKochAndCipherMission(t *testing.T) {
 	if err := json.Unmarshal(encRes.Body.Bytes(), &encGen); err != nil {
 		t.Fatal(err)
 	}
-	if encGen.GeneratedBy != "claude" {
-		t.Fatalf("expected claude source, got %q", encGen.GeneratedBy)
+	if encGen.Seed != seed {
+		t.Fatalf("expected seed %d, got %d", seed, encGen.Seed)
 	}
-	if encGen.Mission.TrafficText != "USDXHU TZRA" || encGen.Mission.Plaintext != "PANZER WEST" {
-		t.Fatalf("unexpected encrypted mission: %+v", encGen.Mission)
+	if encGen.Mission.Plaintext == "" || encGen.Mission.TrafficText == "" {
+		t.Fatalf("expected plaintext and ciphertext, got %+v", encGen.Mission)
+	}
+	decoded, err := DecryptText(encGen.Mission.TrafficText, *encGen.Mission.Cipher)
+	if err != nil {
+		t.Fatalf("DecryptText failed: %v", err)
+	}
+	if decoded != encGen.Mission.Plaintext {
+		t.Fatalf("roundtrip mismatch: decoded %q != plaintext %q", decoded, encGen.Mission.Plaintext)
 	}
 
 	// Verify generated mission can be graded via /api/attempts
 	attBody, _ := json.Marshal(AttemptRequest{
 		MissionID:        encGen.Mission.ID,
-		Submitted:        "USDXHU TZRA",
-		DecodedSubmitted: "PANZER WEST",
+		Submitted:        encGen.Mission.TrafficText,
+		DecodedSubmitted: encGen.Mission.Plaintext,
 	})
 	attRes := httptest.NewRecorder()
 	h.ServeHTTP(attRes, httptest.NewRequest(http.MethodPost, "/api/attempts", bytes.NewReader(attBody)))

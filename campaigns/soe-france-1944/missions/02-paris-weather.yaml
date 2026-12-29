@@ -3,6 +3,7 @@ order: 2
 title: "02: Normandy Recon"
 mode: receive
 callsign: "G7A"
+frequency_mhz: 5.415
 scene: normandy_coast
 images:
   - paris-weather-0.jpeg

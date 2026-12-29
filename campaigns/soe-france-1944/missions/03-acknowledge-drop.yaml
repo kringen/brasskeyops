@@ -3,6 +3,7 @@ order: 3
 title: "03: Confirm Supply Drop"
 mode: send
 callsign: "F9X"
+frequency_mhz: 4.260
 scene: lysander_drop
 images:
   - acknowledge-drop-0.jpeg

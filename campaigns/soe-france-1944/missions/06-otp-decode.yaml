@@ -3,6 +3,7 @@ order: 6
 title: "06: One-Time Pad Burst"
 mode: receive
 callsign: "F9X"
+frequency_mhz: 5.890
 scene: otp_safehouse
 images:
   - otp-decode-0.jpeg

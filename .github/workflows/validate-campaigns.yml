@@ -4,11 +4,13 @@ on:
   pull_request:
     paths:
       - 'campaigns/**'
+      - 'api/transmission/**'
   push:
     branches:
       - main
     paths:
       - 'campaigns/**'
+      - 'api/transmission/**'
 
 jobs:
   validate:
@@ -47,4 +49,18 @@ jobs:
                       if ch not in pool:
                           raise ValueError(f"{path}: character {ch!r} in {field} is not in koch_pool {sorted(pool)}")
               print(f"OK: {path}")
+          EOF
+      - name: Validate embedded corpus packs against JSON Schemas
+        run: |
+          python3 - <<'EOF'
+          import json
+          from jsonschema import validate
+
+          for name in ('words', 'abbreviations', 'templates'):
+              with open(f'api/transmission/schemas/{name}.schema.json') as sf:
+                  schema = json.load(sf)
+              with open(f'api/transmission/packs/{name}.json') as pf:
+                  pack = json.load(pf)
+              validate(instance=pack, schema=schema)
+              print(f"OK: api/transmission/packs/{name}.json")
           EOF
